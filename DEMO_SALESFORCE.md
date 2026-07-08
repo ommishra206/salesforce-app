@@ -41,15 +41,32 @@ You already have your webhook URL. Store it so the secret lives in the org, not 
 3. Setup → **Permission Sets** → **Customer Health Admin** → **External Credential Principal Access** → add `Slack Webhook Ext Cred - SlackWebhook`.
 (Without this, Slack silently no-ops — the bell + email still fire, so the demo never breaks.)
 
-### C. Build the Agentforce agent (≈8 min — the headline)
+### C. Build the Agentforce agent (≈8 min — the headline) — ✅ CONFIRMED WORKING
+This exact flow was walked end-to-end in the target org and verified live. Follow it as-is.
+
 1. **Enable** (if not already): Setup → **Einstein Setup** → turn on; Setup → **Agentforce Agents** → toggle on.
-2. Setup → **Agentforce Agents** → **New Agent** → **Agentforce (Employee) Agent** template → name it "Customer Health Agent" → Save. This lands you on the **Agent Details** page (Details / System Messages / … tabs). **Topics are NOT here.**
-3. Click **Open in Builder** (top-right). Agent Builder opens — a canvas on the left, a **Conversation Preview** on the right. Keep the agent **Inactive** while editing (the Active toggle is off by default).
-4. **NOTE — UI naming:** in the newer Builder, **"Topics" are called "Subagents."** Click **Go to Subagents** (or the **# Subagents** icon in the left rail). Create a new subagent (or open one) named **Customer Health**:
-   - Classification Description / Scope: *"Route here when the user wants to run an org/customer health scan, check a health score or grade, or find at-risk orgs."*
-   - Instructions: *"When asked to check health, call the Run Customer Health Scan action, then report the score, grade, status, and critical count. If status is CRITICAL, note that an alert was sent."*
-5. Inside the subagent → **Actions** → **Add** → reference the Apex invocable **Run Customer Health Scan** (`HealthScanAction`). If it doesn't appear, pre-register it: Setup → **Agentforce Asset Library** (a.k.a. "Agent Actions") → **New Agent Action** → Reference Action Type **Apex**, Category **Invocable Methods**, select `HealthScanAction.run` → Save → then add it to the subagent.
-6. Click **Activate** (top-right of Builder). Test in the **Conversation Preview** (right panel): *"Run a health scan for RedAlert."* → it plans, calls your Apex, and replies 12.5 / F / CRITICAL, 7 criticals.
+2. Setup → **Agentforce Agents** → **New Agent** → **Agentforce (Employee) Agent** template → name it "Customer Health Agent" → Save. This lands you on the **Agent Details** page (Details / System Messages / … tabs). **Subagents are NOT configured here** — this page is just metadata (Name, Role, Company, etc.).
+3. Click **Open in Builder** (top-right). Agent Builder opens: left rail (Subagents / Data / Connections / Context / Language / Events), a center canvas, and a **Conversation Preview** on the right. Keep the agent **Inactive** while editing.
+4. **UI naming note:** "Topics" in the docs = **"Subagents"** in this Builder. Left rail → **# Subagents** → **Create a Subagent**:
+   - Name: `Customer Health`
+   - Classification Description: *"Route here when the user wants to run an organization or customer health scan, check a health score or grade, or find at-risk organizations."*
+   - Scope: *"Your job is only to assist with running health scans, reporting health scores, grades, statuses, and identifying critical counts. Do not address unrelated inquiries or perform actions outside this scope."*
+   - Instructions (3 separate entries): *"When asked to check health, call the Run Customer Health Scan action."* / *"Report the score, grade, status, and critical count after running the health scan."* / *"If the status is CRITICAL, note that an alert was sent to the relevant parties."*
+   - Example User Input: `Run a health scan for RedAlert Corp`
+   - Click **Next**.
+5. **Actions step of the wizard** — this is where it's easy to go sideways. Two paths:
+   - **If "Run Customer Health Scan" already appears** in the action list, just select it and **Finish**.
+   - **If not**, the wizard offers "Create an Agent Action" — this builds a *new* `GenAiFunction` from your Apex. If you take this path, **every Input and Output needs a Description filled in, plus a Loading Text**, or Finish stays disabled ("We hit a snag — complete all required fields"):
+     - Loading Text: `Running the customer health scan…`
+     - Output **Score**: `Overall health score from 0 to 100.`
+     - Output **Grade**: `Letter grade: A, B, C, D, or F.`
+     - Output **Status**: `Overall status: HEALTHY, NEEDS_ATTENTION, AT_RISK, or CRITICAL.`
+     - Output **Critical count**: `Number of critical findings detected.`
+     - Output **Summary**: `One-sentence summary of the scan result.`
+     - (The `HealthScanAction.cls` in this repo already ships these descriptions on the `@InvocableVariable` outputs, so a fresh action created from the deployed Apex should prefill them.)
+6. **If the subagent wizard didn't fully save** (you end up with the action created but the subagent's Actions tab shows "0 items"), that's a known wizard hiccup — go to **Subagents → Customer Health → "This Subagent's Actions"** tab → **New ▾** → **Add Available Actions** → search **"Health"**. If a just-created action doesn't show up, click the **↻ refresh icon** next to the search box (the list can be stale) — then select **Run Customer Health Scan** → **Finish**.
+7. Click **Activate** (top-right). A **"Configuration Issues Detected"** dialog may appear listing *Data Cloud isn't enabled / No assigned Permission Set / No connected channels* — these only matter for production rollout to real users/channels, not for testing in the built-in preview. Click **Ignore & Activate**.
+8. Test in the **Conversation Preview** (right panel): type **"Run a health scan for RedAlert Corp."** The trace shows: Subagent Selected → Reasoning: Action Selection → Action Launched (Input `{"orgPersona":"RedAlert"}`) → Output `{"score":12.5,"status":"CRITICAL",...}` → the agent's chat reply: *"The health scan for RedAlert Corp is complete: Score 12.5/100, Grade F, Status CRITICAL, Critical Findings 7. An alert has been sent to the relevant parties due to the critical status."* **This is the exact confirmed output.**
 5. **Activate** the agent.
 6. Sanity-check headless invocation from the CLI: `sf agent preview --target-org healthdev` (or use the Builder's Conversation Preview).
 
@@ -73,11 +90,11 @@ You already have your webhook URL. Store it so the secret lives in the org, not 
 *[Point to the bell 🔔 in the top nav — a Custom Notification appears. Then show your inbox — the email digest arrives.]*
 > "A native Salesforce notification just hit the bell and mobile. An email digest landed in the inbox. If Slack's wired, it posted there too. That's the whole thesis — the value arrived without anyone logging in to look for it."
 
-### Beat 3 · The agent — *Agentforce*
-*[Open the agent's Conversation Preview (Agent Builder) or the deployed agent.]*
+### Beat 3 · The agent — *Agentforce* — ✅ verified live
+*[Open Agent Builder → Customer Health Agent → Conversation Preview. The left "This Subagent's Actions" trace panel shows the reasoning if you expand it — a great visual: Subagent Selected → Reasoning: Action Selection → Action Launched → Input/Output JSON.]*
 > "Now the reasoning layer. This is a real Agentforce agent. I'll just ask it —"
-*[Type: **"Run a health scan for RedAlert and tell me how bad it is."**]*
-> "— and it plans, calls my Apex action, and comes back: twelve and a half, an F, seven criticals. Same engine the console uses. The agent is the brain; the action is the hands; and notice the honest architecture — Agentforce doesn't wake itself up, it's *invoked*. The cadence lives in a scheduled Apex job."
+*[Type: **"Run a health scan for RedAlert Corp."**]*
+> "— and watch the trace: it selects the Customer Health subagent, decides to call my action, launches it with `{orgPersona: RedAlert}`, and gets back real JSON from my Apex — score 12.5, status CRITICAL. Then it reports: twelve and a half, an F, seven critical findings, and it tells me an alert was sent — because I told it to say that when status is CRITICAL. The agent is the brain; the action is the hands; and notice the honest architecture — Agentforce doesn't wake itself up, it's *invoked*. The cadence lives in a scheduled Apex job."
 
 ### Beat 4 · Trust + cadence — *talk, optionally show Scheduled Jobs*
 > "Every action is scoped to blast radius. Tier 1 — zero risk, like flagging a finding — it just does it and logs it. Tier 2 — reversible but needs context, like deactivating a dormant admin — it proposes and waits for a human. Tier 3 — irreversible, like an org-wide sharing change — it only recommends. And the cadence is a scheduled Apex job —"
