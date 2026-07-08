@@ -1,0 +1,1050 @@
+{
+  "runId": "chr_a78e587c24",
+  "mode": "simulation",
+  "scannedAt": "2026-07-07T04:30:00.000Z",
+  "totals": {
+    "customers": 3,
+    "findings": 19,
+    "critical": 2,
+    "high": 9,
+    "actionsExecuted": 9,
+    "approvalsRequired": 10
+  },
+  "results": [
+    {
+      "customer": {
+        "id": "acme-bank",
+        "name": "Acme Global Bank",
+        "segment": "regulated-enterprise",
+        "industry": "Financial services",
+        "orgs": 16,
+        "users": 32400,
+        "admins": 84,
+        "primaryChannels": [
+          "slack",
+          "email",
+          "webhook"
+        ],
+        "businessMoment": "AI Service Assistant launch in 10 days",
+        "healthDefinition": "Security posture and change readiness outweigh raw performance."
+      },
+      "scannedAt": "2026-07-07T04:30:00.000Z",
+      "healthScore": 28,
+      "healthBand": "critical",
+      "findings": [
+        {
+          "id": "acme-bank:mfa-gap",
+          "customerId": "acme-bank",
+          "key": "mfa-gap",
+          "category": "security",
+          "severity": "critical",
+          "confidence": 0.96,
+          "title": "MFA coverage below segment policy",
+          "evidence": [
+            "Current MFA coverage is 82% vs 98% target.",
+            "84 admins can still create privileged changes across 16 orgs."
+          ],
+          "impact": "Increases account takeover and privileged-access risk, especially before major change programs.",
+          "recommendation": "Push an owner-tagged remediation plan and require approval before changing auth policy.",
+          "actionIntent": "approval",
+          "approvalReason": "security-control",
+          "autofix": null,
+          "priorityScore": 164
+        },
+        {
+          "id": "acme-bank:oauth-sprawl",
+          "customerId": "acme-bank",
+          "key": "oauth-sprawl",
+          "category": "security",
+          "severity": "critical",
+          "confidence": 0.88,
+          "title": "Connected apps use broad OAuth scopes",
+          "evidence": [
+            "3 connected apps request broad scopes.",
+            "14 connected apps have stale owner or usage metadata."
+          ],
+          "impact": "Over-permissioned integrations can silently exfiltrate or mutate customer data.",
+          "recommendation": "Notify app owners and require scoped-access review before the next release window.",
+          "actionIntent": "approval",
+          "approvalReason": "security-control",
+          "autofix": null,
+          "priorityScore": 162
+        },
+        {
+          "id": "acme-bank:inactive-admins",
+          "customerId": "acme-bank",
+          "key": "inactive-admins",
+          "category": "security",
+          "severity": "high",
+          "confidence": 0.9,
+          "title": "Inactive admins retain privileged access",
+          "evidence": [
+            "9 admin accounts have no login activity in the policy window.",
+            "Segment threshold is 3."
+          ],
+          "impact": "Dormant admin access expands the blast radius of credential compromise.",
+          "recommendation": "Request owner attestation, then revoke or downgrade access after approval.",
+          "actionIntent": "approval",
+          "approvalReason": "permission-change",
+          "autofix": null,
+          "priorityScore": 128
+        },
+        {
+          "id": "acme-bank:event-monitoring-disabled",
+          "customerId": "acme-bank",
+          "key": "event-monitoring-disabled",
+          "category": "configuration",
+          "severity": "high",
+          "confidence": 0.92,
+          "title": "Event monitoring is disabled for a sensitive segment",
+          "evidence": [
+            "Event Monitoring is not enabled.",
+            "Segment policy: Security posture and change readiness outweigh raw performance."
+          ],
+          "impact": "Security teams lose telemetry needed to investigate suspicious access or API spikes.",
+          "recommendation": "Prepare enablement plan and route approval to the security/compliance owner.",
+          "actionIntent": "approval",
+          "approvalReason": "security-control",
+          "autofix": null,
+          "priorityScore": 110
+        },
+        {
+          "id": "acme-bank:flow-failure-rate",
+          "customerId": "acme-bank",
+          "key": "flow-failure-rate",
+          "category": "configuration",
+          "severity": "high",
+          "confidence": 0.87,
+          "title": "Flow failure rate exceeds policy",
+          "evidence": [
+            "Flow failure rate is 8% vs 4% target.",
+            "Failures are concentrated in ownerless or recently modified flows."
+          ],
+          "impact": "Admins discover broken automation only after users report bad workflow outcomes.",
+          "recommendation": "Notify flow owners, attach failure samples, and open a remediation ticket.",
+          "actionIntent": "assist",
+          "approvalReason": null,
+          "autofix": null,
+          "priorityScore": 109
+        },
+        {
+          "id": "acme-bank:backup-stale",
+          "customerId": "acme-bank",
+          "key": "backup-stale",
+          "category": "configuration",
+          "severity": "high",
+          "confidence": 0.86,
+          "title": "Metadata backup is stale",
+          "evidence": [
+            "Latest metadata backup is 19 days old.",
+            "Segment policy target is 7 days."
+          ],
+          "impact": "Rollback confidence falls before high-risk launches or migration windows.",
+          "recommendation": "Request approval to queue an off-hours metadata backup job.",
+          "actionIntent": "approval",
+          "approvalReason": "data-retention",
+          "autofix": null,
+          "priorityScore": 109
+        },
+        {
+          "id": "acme-bank:integration-failures",
+          "customerId": "acme-bank",
+          "key": "integration-failures",
+          "category": "performance",
+          "severity": "high",
+          "confidence": 0.82,
+          "title": "Integration reliability is drifting",
+          "evidence": [
+            "37 integration failures in the scan window.",
+            "API error rate is 4%."
+          ],
+          "impact": "Downstream sync failures can surface as missing records, duplicate work, or delayed support handoffs.",
+          "recommendation": "Push webhook to integration owners with failing endpoints and retry patterns.",
+          "actionIntent": "assist",
+          "approvalReason": null,
+          "autofix": null,
+          "priorityScore": 108
+        },
+        {
+          "id": "acme-bank:ai-readiness-risk",
+          "customerId": "acme-bank",
+          "key": "ai-readiness-risk",
+          "category": "technical-debt",
+          "severity": "high",
+          "confidence": 0.75,
+          "title": "AI readiness is below launch threshold",
+          "evidence": [
+            "AI readiness score is 62 vs 75 target.",
+            "Business moment: AI Service Assistant launch in 10 days."
+          ],
+          "impact": "Hidden complexity and poor metadata hygiene can make AI pilots brittle or unsafe.",
+          "recommendation": "Prioritize cleanup of stale fields, high-risk permissions, and ownerless automation.",
+          "actionIntent": "assist",
+          "approvalReason": null,
+          "autofix": null,
+          "priorityScore": 104
+        },
+        {
+          "id": "acme-bank:debug-log-left-on",
+          "customerId": "acme-bank",
+          "key": "debug-log-left-on",
+          "category": "configuration",
+          "severity": "medium",
+          "confidence": 0.93,
+          "title": "Debug logging left on past policy window",
+          "evidence": [
+            "Debug logs have been enabled for 73 hours.",
+            "Policy window is 24 hours."
+          ],
+          "impact": "Unbounded logs increase noise, storage pressure, and accidental exposure of sensitive traces.",
+          "recommendation": "Disable expired debug logs automatically and include rollback instructions.",
+          "actionIntent": "auto",
+          "approvalReason": null,
+          "autofix": "debug-log-left-on",
+          "priorityScore": 81
+        },
+        {
+          "id": "acme-bank:apex-regression",
+          "customerId": "acme-bank",
+          "key": "apex-regression",
+          "category": "performance",
+          "severity": "medium",
+          "confidence": 0.84,
+          "title": "Apex p95 latency is regressing",
+          "evidence": [
+            "Apex p95 is 2,100 ms vs 1,800 ms target.",
+            "Latency trend is up 34%."
+          ],
+          "impact": "Slow automation degrades agent productivity and can compound during launches or migrations.",
+          "recommendation": "Create an engineering ticket with slow transaction traces and suspected entry points.",
+          "actionIntent": "assist",
+          "approvalReason": null,
+          "autofix": null,
+          "priorityScore": 79
+        },
+        {
+          "id": "acme-bank:unused-metadata",
+          "customerId": "acme-bank",
+          "key": "unused-metadata",
+          "category": "technical-debt",
+          "severity": "medium",
+          "confidence": 0.78,
+          "title": "Unused metadata is accumulating",
+          "evidence": [
+            "27% of custom fields show no recent usage.",
+            "38 profiles and 122 permission sets appear unused."
+          ],
+          "impact": "Technical debt slows audits, migrations, AI grounding, and admin troubleshooting.",
+          "recommendation": "Generate a cleanup backlog with dry-run impact analysis and owner attestations.",
+          "actionIntent": "assist",
+          "approvalReason": null,
+          "autofix": null,
+          "priorityScore": 76
+        }
+      ],
+      "actions": [
+        {
+          "id": "acme-bank:mfa-gap:action",
+          "customerId": "acme-bank",
+          "findingId": "acme-bank:mfa-gap",
+          "title": "Requested approval for mfa coverage below segment policy",
+          "status": "approval_required",
+          "type": "security-control",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Human approval required before mutating security, permissions, integrations, or retention posture.",
+            "Approver sees blast radius, affected objects/users, and dry-run diff."
+          ],
+          "rollback": "Rollback plan must be accepted before approval can be granted.",
+          "approvers": [
+            "Salesforce admin",
+            "Security owner"
+          ]
+        },
+        {
+          "id": "acme-bank:oauth-sprawl:action",
+          "customerId": "acme-bank",
+          "findingId": "acme-bank:oauth-sprawl",
+          "title": "Requested approval for connected apps use broad oauth scopes",
+          "status": "approval_required",
+          "type": "security-control",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Human approval required before mutating security, permissions, integrations, or retention posture.",
+            "Approver sees blast radius, affected objects/users, and dry-run diff."
+          ],
+          "rollback": "Rollback plan must be accepted before approval can be granted.",
+          "approvers": [
+            "Salesforce admin",
+            "Security owner"
+          ]
+        },
+        {
+          "id": "acme-bank:inactive-admins:action",
+          "customerId": "acme-bank",
+          "findingId": "acme-bank:inactive-admins",
+          "title": "Requested approval for inactive admins retain privileged access",
+          "status": "approval_required",
+          "type": "permission-change",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Human approval required before mutating security, permissions, integrations, or retention posture.",
+            "Approver sees blast radius, affected objects/users, and dry-run diff."
+          ],
+          "rollback": "Rollback plan must be accepted before approval can be granted.",
+          "approvers": [
+            "Salesforce admin",
+            "Security owner"
+          ]
+        },
+        {
+          "id": "acme-bank:event-monitoring-disabled:action",
+          "customerId": "acme-bank",
+          "findingId": "acme-bank:event-monitoring-disabled",
+          "title": "Requested approval for event monitoring is disabled for a sensitive segment",
+          "status": "approval_required",
+          "type": "security-control",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Human approval required before mutating security, permissions, integrations, or retention posture.",
+            "Approver sees blast radius, affected objects/users, and dry-run diff."
+          ],
+          "rollback": "Rollback plan must be accepted before approval can be granted.",
+          "approvers": [
+            "Salesforce admin",
+            "Security owner"
+          ]
+        },
+        {
+          "id": "acme-bank:flow-failure-rate:action",
+          "customerId": "acme-bank",
+          "findingId": "acme-bank:flow-failure-rate",
+          "title": "Opened owner-routed remediation ticket for flow failure rate exceeds policy",
+          "status": "executed",
+          "type": "ops-ticket",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "No Salesforce configuration changed.",
+            "Ticket includes evidence, likely owner, and suggested next step."
+          ],
+          "rollback": "Close generated ticket or mark as false positive.",
+          "approvers": []
+        },
+        {
+          "id": "acme-bank:backup-stale:action",
+          "customerId": "acme-bank",
+          "findingId": "acme-bank:backup-stale",
+          "title": "Requested approval for metadata backup is stale",
+          "status": "approval_required",
+          "type": "data-retention",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Human approval required before mutating security, permissions, integrations, or retention posture.",
+            "Approver sees blast radius, affected objects/users, and dry-run diff."
+          ],
+          "rollback": "Rollback plan must be accepted before approval can be granted.",
+          "approvers": [
+            "Salesforce admin",
+            "Security owner"
+          ]
+        },
+        {
+          "id": "acme-bank:integration-failures:action",
+          "customerId": "acme-bank",
+          "findingId": "acme-bank:integration-failures",
+          "title": "Opened owner-routed remediation ticket for integration reliability is drifting",
+          "status": "executed",
+          "type": "ops-ticket",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "No Salesforce configuration changed.",
+            "Ticket includes evidence, likely owner, and suggested next step."
+          ],
+          "rollback": "Close generated ticket or mark as false positive.",
+          "approvers": []
+        },
+        {
+          "id": "acme-bank:ai-readiness-risk:action",
+          "customerId": "acme-bank",
+          "findingId": "acme-bank:ai-readiness-risk",
+          "title": "Opened owner-routed remediation ticket for ai readiness is below launch threshold",
+          "status": "executed",
+          "type": "ops-ticket",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "No Salesforce configuration changed.",
+            "Ticket includes evidence, likely owner, and suggested next step."
+          ],
+          "rollback": "Close generated ticket or mark as false positive.",
+          "approvers": []
+        },
+        {
+          "id": "acme-bank:debug-log-left-on:action",
+          "customerId": "acme-bank",
+          "findingId": "acme-bank:debug-log-left-on",
+          "title": "Disabled expired debug logs",
+          "status": "executed",
+          "type": "salesforce-mutation",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Allowed by segment auto-fix policy.",
+            "Reversible operation limited to expired debug trace flags.",
+            "Pre-action dry run found no active support investigation tags."
+          ],
+          "rollback": "Re-enable prior trace flags from the ledger snapshot within 15 minutes.",
+          "approvers": []
+        },
+        {
+          "id": "acme-bank:apex-regression:action",
+          "customerId": "acme-bank",
+          "findingId": "acme-bank:apex-regression",
+          "title": "Opened owner-routed remediation ticket for apex p95 latency is regressing",
+          "status": "executed",
+          "type": "ops-ticket",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "No Salesforce configuration changed.",
+            "Ticket includes evidence, likely owner, and suggested next step."
+          ],
+          "rollback": "Close generated ticket or mark as false positive.",
+          "approvers": []
+        },
+        {
+          "id": "acme-bank:unused-metadata:action",
+          "customerId": "acme-bank",
+          "findingId": "acme-bank:unused-metadata",
+          "title": "Opened owner-routed remediation ticket for unused metadata is accumulating",
+          "status": "executed",
+          "type": "ops-ticket",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "No Salesforce configuration changed.",
+            "Ticket includes evidence, likely owner, and suggested next step."
+          ],
+          "rollback": "Close generated ticket or mark as false positive.",
+          "approvers": []
+        }
+      ],
+      "notifications": {
+        "slack": "# Customer Health Alert: Acme Global Bank\nHealth score: 28/100 (Regulated enterprise)\nBusiness moment: AI Service Assistant launch in 10 days\n\nTop findings:\n1. [CRITICAL] MFA coverage below segment policy - Current MFA coverage is 82% vs 98% target.\n2. [CRITICAL] Connected apps use broad OAuth scopes - 3 connected apps request broad scopes.\n3. [HIGH] Inactive admins retain privileged access - 9 admin accounts have no login activity in the policy window.\n4. [HIGH] Event monitoring is disabled for a sensitive segment - Event Monitoring is not enabled.\n\nAutonomous actions executed: 6\nApprovals required: 5\n- Requested approval for mfa coverage below segment policy; approvers: Salesforce admin, Security owner\n- Requested approval for connected apps use broad oauth scopes; approvers: Salesforce admin, Security owner\n- Requested approval for inactive admins retain privileged access; approvers: Salesforce admin, Security owner\n- Requested approval for event monitoring is disabled for a sensitive segment; approvers: Salesforce admin, Security owner\n- Requested approval for metadata backup is stale; approvers: Salesforce admin, Security owner",
+        "email": "Subject: Acme Global Bank health drift detected - score 28\n\nSegment definition: Security posture and change readiness outweigh raw performance.\nSeverity mix: critical: 2, high: 6, medium: 3, low: 0\n\nRecommended focus:\n- MFA coverage below segment policy: Push an owner-tagged remediation plan and require approval before changing auth policy.\n- Connected apps use broad OAuth scopes: Notify app owners and require scoped-access review before the next release window.\n- Inactive admins retain privileged access: Request owner attestation, then revoke or downgrade access after approval.\n- Event monitoring is disabled for a sensitive segment: Prepare enablement plan and route approval to the security/compliance owner.\n- Flow failure rate exceeds policy: Notify flow owners, attach failure samples, and open a remediation ticket.\n\nAction ledger:\n- approval_required: Requested approval for mfa coverage below segment policy\n- approval_required: Requested approval for connected apps use broad oauth scopes\n- approval_required: Requested approval for inactive admins retain privileged access\n- approval_required: Requested approval for event monitoring is disabled for a sensitive segment\n- executed: Opened owner-routed remediation ticket for flow failure rate exceeds policy\n- approval_required: Requested approval for metadata backup is stale\n- executed: Opened owner-routed remediation ticket for integration reliability is drifting\n- executed: Opened owner-routed remediation ticket for ai readiness is below launch threshold\n- executed: Disabled expired debug logs\n- executed: Opened owner-routed remediation ticket for apex p95 latency is regressing\n- executed: Opened owner-routed remediation ticket for unused metadata is accumulating",
+        "webhookEvents": [
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "acme-bank",
+            "customerName": "Acme Global Bank",
+            "segment": "regulated-enterprise",
+            "findingId": "acme-bank:mfa-gap",
+            "severity": "critical",
+            "category": "security",
+            "priorityScore": 164,
+            "title": "MFA coverage below segment policy",
+            "confidence": 0.96,
+            "recommendedAction": "Push an owner-tagged remediation plan and require approval before changing auth policy."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "acme-bank",
+            "customerName": "Acme Global Bank",
+            "segment": "regulated-enterprise",
+            "findingId": "acme-bank:oauth-sprawl",
+            "severity": "critical",
+            "category": "security",
+            "priorityScore": 162,
+            "title": "Connected apps use broad OAuth scopes",
+            "confidence": 0.88,
+            "recommendedAction": "Notify app owners and require scoped-access review before the next release window."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "acme-bank",
+            "customerName": "Acme Global Bank",
+            "segment": "regulated-enterprise",
+            "findingId": "acme-bank:inactive-admins",
+            "severity": "high",
+            "category": "security",
+            "priorityScore": 128,
+            "title": "Inactive admins retain privileged access",
+            "confidence": 0.9,
+            "recommendedAction": "Request owner attestation, then revoke or downgrade access after approval."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "acme-bank",
+            "customerName": "Acme Global Bank",
+            "segment": "regulated-enterprise",
+            "findingId": "acme-bank:event-monitoring-disabled",
+            "severity": "high",
+            "category": "configuration",
+            "priorityScore": 110,
+            "title": "Event monitoring is disabled for a sensitive segment",
+            "confidence": 0.92,
+            "recommendedAction": "Prepare enablement plan and route approval to the security/compliance owner."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "acme-bank",
+            "customerName": "Acme Global Bank",
+            "segment": "regulated-enterprise",
+            "findingId": "acme-bank:flow-failure-rate",
+            "severity": "high",
+            "category": "configuration",
+            "priorityScore": 109,
+            "title": "Flow failure rate exceeds policy",
+            "confidence": 0.87,
+            "recommendedAction": "Notify flow owners, attach failure samples, and open a remediation ticket."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "acme-bank",
+            "customerName": "Acme Global Bank",
+            "segment": "regulated-enterprise",
+            "findingId": "acme-bank:backup-stale",
+            "severity": "high",
+            "category": "configuration",
+            "priorityScore": 109,
+            "title": "Metadata backup is stale",
+            "confidence": 0.86,
+            "recommendedAction": "Request approval to queue an off-hours metadata backup job."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "acme-bank",
+            "customerName": "Acme Global Bank",
+            "segment": "regulated-enterprise",
+            "findingId": "acme-bank:integration-failures",
+            "severity": "high",
+            "category": "performance",
+            "priorityScore": 108,
+            "title": "Integration reliability is drifting",
+            "confidence": 0.82,
+            "recommendedAction": "Push webhook to integration owners with failing endpoints and retry patterns."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "acme-bank",
+            "customerName": "Acme Global Bank",
+            "segment": "regulated-enterprise",
+            "findingId": "acme-bank:ai-readiness-risk",
+            "severity": "high",
+            "category": "technical-debt",
+            "priorityScore": 104,
+            "title": "AI readiness is below launch threshold",
+            "confidence": 0.75,
+            "recommendedAction": "Prioritize cleanup of stale fields, high-risk permissions, and ownerless automation."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "acme-bank",
+            "customerName": "Acme Global Bank",
+            "segment": "regulated-enterprise",
+            "findingId": "acme-bank:debug-log-left-on",
+            "severity": "medium",
+            "category": "configuration",
+            "priorityScore": 81,
+            "title": "Debug logging left on past policy window",
+            "confidence": 0.93,
+            "recommendedAction": "Disable expired debug logs automatically and include rollback instructions."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "acme-bank",
+            "customerName": "Acme Global Bank",
+            "segment": "regulated-enterprise",
+            "findingId": "acme-bank:apex-regression",
+            "severity": "medium",
+            "category": "performance",
+            "priorityScore": 79,
+            "title": "Apex p95 latency is regressing",
+            "confidence": 0.84,
+            "recommendedAction": "Create an engineering ticket with slow transaction traces and suspected entry points."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "acme-bank",
+            "customerName": "Acme Global Bank",
+            "segment": "regulated-enterprise",
+            "findingId": "acme-bank:unused-metadata",
+            "severity": "medium",
+            "category": "technical-debt",
+            "priorityScore": 76,
+            "title": "Unused metadata is accumulating",
+            "confidence": 0.78,
+            "recommendedAction": "Generate a cleanup backlog with dry-run impact analysis and owner attestations."
+          }
+        ]
+      }
+    },
+    {
+      "customer": {
+        "id": "coral-cloud",
+        "name": "Coral Cloud Retail",
+        "segment": "growth-commercial",
+        "industry": "Retail",
+        "orgs": 3,
+        "users": 4200,
+        "admins": 19,
+        "primaryChannels": [
+          "slack",
+          "email"
+        ],
+        "businessMoment": "Holiday campaign freeze begins Friday",
+        "healthDefinition": "Revenue workflow continuity and admin time saved are primary."
+      },
+      "scannedAt": "2026-07-07T04:30:00.000Z",
+      "healthScore": 94,
+      "healthBand": "healthy",
+      "findings": [
+        {
+          "id": "coral-cloud:flow-failure-rate",
+          "customerId": "coral-cloud",
+          "key": "flow-failure-rate",
+          "category": "configuration",
+          "severity": "medium",
+          "confidence": 0.87,
+          "title": "Flow failure rate exceeds policy",
+          "evidence": [
+            "Flow failure rate is 5% vs 5% target.",
+            "Failures are concentrated in ownerless or recently modified flows."
+          ],
+          "impact": "Admins discover broken automation only after users report bad workflow outcomes.",
+          "recommendation": "Notify flow owners, attach failure samples, and open a remediation ticket.",
+          "actionIntent": "assist",
+          "approvalReason": null,
+          "autofix": null,
+          "priorityScore": 81
+        },
+        {
+          "id": "coral-cloud:debug-log-left-on",
+          "customerId": "coral-cloud",
+          "key": "debug-log-left-on",
+          "category": "configuration",
+          "severity": "low",
+          "confidence": 0.93,
+          "title": "Debug logging left on past policy window",
+          "evidence": [
+            "Debug logs have been enabled for 41 hours.",
+            "Policy window is 24 hours."
+          ],
+          "impact": "Unbounded logs increase noise, storage pressure, and accidental exposure of sensitive traces.",
+          "recommendation": "Disable expired debug logs automatically and include rollback instructions.",
+          "actionIntent": "auto",
+          "approvalReason": null,
+          "autofix": "debug-log-left-on",
+          "priorityScore": 52
+        }
+      ],
+      "actions": [
+        {
+          "id": "coral-cloud:flow-failure-rate:action",
+          "customerId": "coral-cloud",
+          "findingId": "coral-cloud:flow-failure-rate",
+          "title": "Opened owner-routed remediation ticket for flow failure rate exceeds policy",
+          "status": "executed",
+          "type": "ops-ticket",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "No Salesforce configuration changed.",
+            "Ticket includes evidence, likely owner, and suggested next step."
+          ],
+          "rollback": "Close generated ticket or mark as false positive.",
+          "approvers": []
+        },
+        {
+          "id": "coral-cloud:debug-log-left-on:action",
+          "customerId": "coral-cloud",
+          "findingId": "coral-cloud:debug-log-left-on",
+          "title": "Disabled expired debug logs",
+          "status": "executed",
+          "type": "salesforce-mutation",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Allowed by segment auto-fix policy.",
+            "Reversible operation limited to expired debug trace flags.",
+            "Pre-action dry run found no active support investigation tags."
+          ],
+          "rollback": "Re-enable prior trace flags from the ledger snapshot within 15 minutes.",
+          "approvers": []
+        }
+      ],
+      "notifications": {
+        "slack": "# Customer Health Alert: Coral Cloud Retail\nHealth score: 94/100 (Growth commercial)\nBusiness moment: Holiday campaign freeze begins Friday\n\nTop findings:\n1. [MEDIUM] Flow failure rate exceeds policy - Flow failure rate is 5% vs 5% target.\n2. [LOW] Debug logging left on past policy window - Debug logs have been enabled for 41 hours.\n\nAutonomous actions executed: 2\nApprovals required: 0\n- No approvals required in this run.",
+        "email": "Subject: Coral Cloud Retail health drift detected - score 94\n\nSegment definition: Revenue workflow continuity and admin time saved are primary.\nSeverity mix: critical: 0, high: 0, medium: 1, low: 1\n\nRecommended focus:\n- Flow failure rate exceeds policy: Notify flow owners, attach failure samples, and open a remediation ticket.\n- Debug logging left on past policy window: Disable expired debug logs automatically and include rollback instructions.\n\nAction ledger:\n- executed: Opened owner-routed remediation ticket for flow failure rate exceeds policy\n- executed: Disabled expired debug logs",
+        "webhookEvents": [
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "coral-cloud",
+            "customerName": "Coral Cloud Retail",
+            "segment": "growth-commercial",
+            "findingId": "coral-cloud:flow-failure-rate",
+            "severity": "medium",
+            "category": "configuration",
+            "priorityScore": 81,
+            "title": "Flow failure rate exceeds policy",
+            "confidence": 0.87,
+            "recommendedAction": "Notify flow owners, attach failure samples, and open a remediation ticket."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "coral-cloud",
+            "customerName": "Coral Cloud Retail",
+            "segment": "growth-commercial",
+            "findingId": "coral-cloud:debug-log-left-on",
+            "severity": "low",
+            "category": "configuration",
+            "priorityScore": 52,
+            "title": "Debug logging left on past policy window",
+            "confidence": 0.93,
+            "recommendedAction": "Disable expired debug logs automatically and include rollback instructions."
+          }
+        ]
+      }
+    },
+    {
+      "customer": {
+        "id": "medstart-health",
+        "name": "MedStart Health",
+        "segment": "healthcare-midmarket",
+        "industry": "Healthcare",
+        "orgs": 5,
+        "users": 8900,
+        "admins": 32,
+        "primaryChannels": [
+          "email",
+          "webhook"
+        ],
+        "businessMoment": "EHR integration migration next month",
+        "healthDefinition": "Compliance, integration reliability, and PHI-adjacent controls define health."
+      },
+      "scannedAt": "2026-07-07T04:30:00.000Z",
+      "healthScore": 69,
+      "healthBand": "at-risk",
+      "findings": [
+        {
+          "id": "medstart-health:mfa-gap",
+          "customerId": "medstart-health",
+          "key": "mfa-gap",
+          "category": "security",
+          "severity": "high",
+          "confidence": 0.96,
+          "title": "MFA coverage below segment policy",
+          "evidence": [
+            "Current MFA coverage is 89% vs 96% target.",
+            "32 admins can still create privileged changes across 5 orgs."
+          ],
+          "impact": "Increases account takeover and privileged-access risk, especially before major change programs.",
+          "recommendation": "Push an owner-tagged remediation plan and require approval before changing auth policy.",
+          "actionIntent": "approval",
+          "approvalReason": "security-control",
+          "autofix": null,
+          "priorityScore": 126
+        },
+        {
+          "id": "medstart-health:oauth-sprawl",
+          "customerId": "medstart-health",
+          "key": "oauth-sprawl",
+          "category": "security",
+          "severity": "high",
+          "confidence": 0.88,
+          "title": "Connected apps use broad OAuth scopes",
+          "evidence": [
+            "1 connected apps request broad scopes.",
+            "8 connected apps have stale owner or usage metadata."
+          ],
+          "impact": "Over-permissioned integrations can silently exfiltrate or mutate customer data.",
+          "recommendation": "Notify app owners and require scoped-access review before the next release window.",
+          "actionIntent": "approval",
+          "approvalReason": "security-control",
+          "autofix": null,
+          "priorityScore": 124
+        },
+        {
+          "id": "medstart-health:event-monitoring-disabled",
+          "customerId": "medstart-health",
+          "key": "event-monitoring-disabled",
+          "category": "configuration",
+          "severity": "high",
+          "confidence": 0.92,
+          "title": "Event monitoring is disabled for a sensitive segment",
+          "evidence": [
+            "Event Monitoring is not enabled.",
+            "Segment policy: Compliance, integration reliability, and PHI-adjacent controls define health."
+          ],
+          "impact": "Security teams lose telemetry needed to investigate suspicious access or API spikes.",
+          "recommendation": "Prepare enablement plan and route approval to the security/compliance owner.",
+          "actionIntent": "approval",
+          "approvalReason": "security-control",
+          "autofix": null,
+          "priorityScore": 114
+        },
+        {
+          "id": "medstart-health:inactive-admins",
+          "customerId": "medstart-health",
+          "key": "inactive-admins",
+          "category": "security",
+          "severity": "medium",
+          "confidence": 0.9,
+          "title": "Inactive admins retain privileged access",
+          "evidence": [
+            "4 admin accounts have no login activity in the policy window.",
+            "Segment threshold is 3."
+          ],
+          "impact": "Dormant admin access expands the blast radius of credential compromise.",
+          "recommendation": "Request owner attestation, then revoke or downgrade access after approval.",
+          "actionIntent": "approval",
+          "approvalReason": "permission-change",
+          "autofix": null,
+          "priorityScore": 91
+        },
+        {
+          "id": "medstart-health:backup-stale",
+          "customerId": "medstart-health",
+          "key": "backup-stale",
+          "category": "configuration",
+          "severity": "medium",
+          "confidence": 0.86,
+          "title": "Metadata backup is stale",
+          "evidence": [
+            "Latest metadata backup is 16 days old.",
+            "Segment policy target is 10 days."
+          ],
+          "impact": "Rollback confidence falls before high-risk launches or migration windows.",
+          "recommendation": "Request approval to queue an off-hours metadata backup job.",
+          "actionIntent": "approval",
+          "approvalReason": "data-retention",
+          "autofix": null,
+          "priorityScore": 82
+        },
+        {
+          "id": "medstart-health:unused-metadata",
+          "customerId": "medstart-health",
+          "key": "unused-metadata",
+          "category": "technical-debt",
+          "severity": "low",
+          "confidence": 0.78,
+          "title": "Unused metadata is accumulating",
+          "evidence": [
+            "22% of custom fields show no recent usage.",
+            "24 profiles and 63 permission sets appear unused."
+          ],
+          "impact": "Technical debt slows audits, migrations, AI grounding, and admin troubleshooting.",
+          "recommendation": "Generate a cleanup backlog with dry-run impact analysis and owner attestations.",
+          "actionIntent": "assist",
+          "approvalReason": null,
+          "autofix": null,
+          "priorityScore": 46
+        }
+      ],
+      "actions": [
+        {
+          "id": "medstart-health:mfa-gap:action",
+          "customerId": "medstart-health",
+          "findingId": "medstart-health:mfa-gap",
+          "title": "Requested approval for mfa coverage below segment policy",
+          "status": "approval_required",
+          "type": "security-control",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Human approval required before mutating security, permissions, integrations, or retention posture.",
+            "Approver sees blast radius, affected objects/users, and dry-run diff."
+          ],
+          "rollback": "Rollback plan must be accepted before approval can be granted.",
+          "approvers": [
+            "Salesforce admin",
+            "Compliance owner"
+          ]
+        },
+        {
+          "id": "medstart-health:oauth-sprawl:action",
+          "customerId": "medstart-health",
+          "findingId": "medstart-health:oauth-sprawl",
+          "title": "Requested approval for connected apps use broad oauth scopes",
+          "status": "approval_required",
+          "type": "security-control",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Human approval required before mutating security, permissions, integrations, or retention posture.",
+            "Approver sees blast radius, affected objects/users, and dry-run diff."
+          ],
+          "rollback": "Rollback plan must be accepted before approval can be granted.",
+          "approvers": [
+            "Salesforce admin",
+            "Compliance owner"
+          ]
+        },
+        {
+          "id": "medstart-health:event-monitoring-disabled:action",
+          "customerId": "medstart-health",
+          "findingId": "medstart-health:event-monitoring-disabled",
+          "title": "Requested approval for event monitoring is disabled for a sensitive segment",
+          "status": "approval_required",
+          "type": "security-control",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Human approval required before mutating security, permissions, integrations, or retention posture.",
+            "Approver sees blast radius, affected objects/users, and dry-run diff."
+          ],
+          "rollback": "Rollback plan must be accepted before approval can be granted.",
+          "approvers": [
+            "Salesforce admin",
+            "Compliance owner"
+          ]
+        },
+        {
+          "id": "medstart-health:inactive-admins:action",
+          "customerId": "medstart-health",
+          "findingId": "medstart-health:inactive-admins",
+          "title": "Requested approval for inactive admins retain privileged access",
+          "status": "approval_required",
+          "type": "permission-change",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Human approval required before mutating security, permissions, integrations, or retention posture.",
+            "Approver sees blast radius, affected objects/users, and dry-run diff."
+          ],
+          "rollback": "Rollback plan must be accepted before approval can be granted.",
+          "approvers": [
+            "Salesforce admin",
+            "Compliance owner"
+          ]
+        },
+        {
+          "id": "medstart-health:backup-stale:action",
+          "customerId": "medstart-health",
+          "findingId": "medstart-health:backup-stale",
+          "title": "Requested approval for metadata backup is stale",
+          "status": "approval_required",
+          "type": "data-retention",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "Human approval required before mutating security, permissions, integrations, or retention posture.",
+            "Approver sees blast radius, affected objects/users, and dry-run diff."
+          ],
+          "rollback": "Rollback plan must be accepted before approval can be granted.",
+          "approvers": [
+            "Salesforce admin",
+            "Compliance owner"
+          ]
+        },
+        {
+          "id": "medstart-health:unused-metadata:action",
+          "customerId": "medstart-health",
+          "findingId": "medstart-health:unused-metadata",
+          "title": "Opened owner-routed remediation ticket for unused metadata is accumulating",
+          "status": "executed",
+          "type": "ops-ticket",
+          "guardrails": [
+            "Evidence and confidence included in every pushed finding.",
+            "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+            "No Salesforce configuration changed.",
+            "Ticket includes evidence, likely owner, and suggested next step."
+          ],
+          "rollback": "Close generated ticket or mark as false positive.",
+          "approvers": []
+        }
+      ],
+      "notifications": {
+        "slack": "# Customer Health Alert: MedStart Health\nHealth score: 69/100 (Healthcare midmarket)\nBusiness moment: EHR integration migration next month\n\nTop findings:\n1. [HIGH] MFA coverage below segment policy - Current MFA coverage is 89% vs 96% target.\n2. [HIGH] Connected apps use broad OAuth scopes - 1 connected apps request broad scopes.\n3. [HIGH] Event monitoring is disabled for a sensitive segment - Event Monitoring is not enabled.\n4. [MEDIUM] Inactive admins retain privileged access - 4 admin accounts have no login activity in the policy window.\n\nAutonomous actions executed: 1\nApprovals required: 5\n- Requested approval for mfa coverage below segment policy; approvers: Salesforce admin, Compliance owner\n- Requested approval for connected apps use broad oauth scopes; approvers: Salesforce admin, Compliance owner\n- Requested approval for event monitoring is disabled for a sensitive segment; approvers: Salesforce admin, Compliance owner\n- Requested approval for inactive admins retain privileged access; approvers: Salesforce admin, Compliance owner\n- Requested approval for metadata backup is stale; approvers: Salesforce admin, Compliance owner",
+        "email": "Subject: MedStart Health health drift detected - score 69\n\nSegment definition: Compliance, integration reliability, and PHI-adjacent controls define health.\nSeverity mix: critical: 0, high: 3, medium: 2, low: 1\n\nRecommended focus:\n- MFA coverage below segment policy: Push an owner-tagged remediation plan and require approval before changing auth policy.\n- Connected apps use broad OAuth scopes: Notify app owners and require scoped-access review before the next release window.\n- Event monitoring is disabled for a sensitive segment: Prepare enablement plan and route approval to the security/compliance owner.\n- Inactive admins retain privileged access: Request owner attestation, then revoke or downgrade access after approval.\n- Metadata backup is stale: Request approval to queue an off-hours metadata backup job.\n\nAction ledger:\n- approval_required: Requested approval for mfa coverage below segment policy\n- approval_required: Requested approval for connected apps use broad oauth scopes\n- approval_required: Requested approval for event monitoring is disabled for a sensitive segment\n- approval_required: Requested approval for inactive admins retain privileged access\n- approval_required: Requested approval for metadata backup is stale\n- executed: Opened owner-routed remediation ticket for unused metadata is accumulating",
+        "webhookEvents": [
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "medstart-health",
+            "customerName": "MedStart Health",
+            "segment": "healthcare-midmarket",
+            "findingId": "medstart-health:mfa-gap",
+            "severity": "high",
+            "category": "security",
+            "priorityScore": 126,
+            "title": "MFA coverage below segment policy",
+            "confidence": 0.96,
+            "recommendedAction": "Push an owner-tagged remediation plan and require approval before changing auth policy."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "medstart-health",
+            "customerName": "MedStart Health",
+            "segment": "healthcare-midmarket",
+            "findingId": "medstart-health:oauth-sprawl",
+            "severity": "high",
+            "category": "security",
+            "priorityScore": 124,
+            "title": "Connected apps use broad OAuth scopes",
+            "confidence": 0.88,
+            "recommendedAction": "Notify app owners and require scoped-access review before the next release window."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "medstart-health",
+            "customerName": "MedStart Health",
+            "segment": "healthcare-midmarket",
+            "findingId": "medstart-health:event-monitoring-disabled",
+            "severity": "high",
+            "category": "configuration",
+            "priorityScore": 114,
+            "title": "Event monitoring is disabled for a sensitive segment",
+            "confidence": 0.92,
+            "recommendedAction": "Prepare enablement plan and route approval to the security/compliance owner."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "medstart-health",
+            "customerName": "MedStart Health",
+            "segment": "healthcare-midmarket",
+            "findingId": "medstart-health:inactive-admins",
+            "severity": "medium",
+            "category": "security",
+            "priorityScore": 91,
+            "title": "Inactive admins retain privileged access",
+            "confidence": 0.9,
+            "recommendedAction": "Request owner attestation, then revoke or downgrade access after approval."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "medstart-health",
+            "customerName": "MedStart Health",
+            "segment": "healthcare-midmarket",
+            "findingId": "medstart-health:backup-stale",
+            "severity": "medium",
+            "category": "configuration",
+            "priorityScore": 82,
+            "title": "Metadata backup is stale",
+            "confidence": 0.86,
+            "recommendedAction": "Request approval to queue an off-hours metadata backup job."
+          },
+          {
+            "eventType": "customer_health.finding.created",
+            "customerId": "medstart-health",
+            "customerName": "MedStart Health",
+            "segment": "healthcare-midmarket",
+            "findingId": "medstart-health:unused-metadata",
+            "severity": "low",
+            "category": "technical-debt",
+            "priorityScore": 46,
+            "title": "Unused metadata is accumulating",
+            "confidence": 0.78,
+            "recommendedAction": "Generate a cleanup backlog with dry-run impact analysis and owner attestations."
+          }
+        ]
+      }
+    }
+  ]
+}

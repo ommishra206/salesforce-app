@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Salesforce Customer Health Agent</title>
+    <link rel="stylesheet" href="src/styles.css">
+    <script src="src/prototype.js" defer></script>
+  </head>
+  <body>
+    <div class="sf-shell">
+      <header class="global-header" aria-label="Salesforce global header">
+        <div class="global-left">
+          <button id="app-launcher-button" class="icon-button app-launcher" type="button" title="App Launcher" aria-label="App Launcher">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </button>
+          <div class="salesforce-cloud" aria-label="Salesforce">salesforce</div>
+          <div class="app-name">
+            <strong>Customer Health</strong>
+            <span>Agentforce Service</span>
+          </div>
+        </div>
+
+        <label class="global-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10.8 4a6.8 6.8 0 0 1 5.37 10.97l3.43 3.43-1.2 1.2-3.43-3.43A6.8 6.8 0 1 1 10.8 4Zm0 1.7a5.1 5.1 0 1 0 0 10.2 5.1 5.1 0 0 0 0-10.2Z"></path>
+          </svg>
+          <input type="search" value="Search Salesforce" aria-label="Search Salesforce">
+        </label>
+
+        <div class="global-actions" aria-label="Global actions">
+          <button id="global-action-button" class="icon-button" type="button" title="Global Actions" aria-label="Global Actions">+</button>
+          <button id="help-button" class="icon-button" type="button" title="Help" aria-label="Help">?</button>
+          <button id="setup-button" class="icon-button" type="button" title="Setup" aria-label="Setup">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19.4 13.5a7.6 7.6 0 0 0 .06-1.5l2-1.55-2-3.46-2.36.96c-.4-.31-.84-.57-1.31-.77L15.44 4h-4l-.35 3.18c-.47.2-.91.46-1.31.77l-2.36-.96-2 3.46 2 1.55a7.6 7.6 0 0 0 .06 1.5l-2.06 1.6 2 3.46 2.43-.99c.37.27.77.5 1.2.68l.39 3.25h4l.39-3.25c.43-.18.83-.41 1.2-.68l2.43.99 2-3.46-2.06-1.6ZM13.44 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"></path>
+            </svg>
+          </button>
+          <div class="avatar" aria-label="User avatar">OM</div>
+        </div>
+      </header>
+
+      <nav class="app-nav" aria-label="App navigation">
+        <a class="is-active" href="#" data-nav="Home">Home</a>
+        <a href="#" data-nav="Accounts">Accounts</a>
+        <a href="#" data-nav="Health Findings">Health Findings</a>
+        <a href="#" data-nav="Agent Runs">Agent Runs</a>
+        <a href="#" data-nav="Approvals">Approvals</a>
+        <a href="#" data-nav="Reports">Reports</a>
+        <a href="#" data-nav="Setup">Setup</a>
+      </nav>
+
+      <div class="workspace">
+        <aside class="left-rail" aria-label="Customer Health navigation">
+          <div class="rail-section">
+            <label class="side-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10.8 4a6.8 6.8 0 0 1 5.37 10.97l3.43 3.43-1.2 1.2-3.43-3.43A6.8 6.8 0 1 1 10.8 4Zm0 1.7a5.1 5.1 0 1 0 0 10.2 5.1 5.1 0 0 0 0-10.2Z"></path>
+              </svg>
+              <input type="search" value="Search monitored accounts" aria-label="Search monitored accounts">
+            </label>
+          </div>
+
+          <div class="rail-section">
+            <div class="rail-title">Recently Monitored</div>
+            <div id="customer-list" class="account-list"></div>
+          </div>
+
+          <div class="rail-section">
+            <div class="rail-title">Health Agent</div>
+            <a class="rail-link is-active" href="#" data-section="Overview">Overview</a>
+            <a class="rail-link" href="#" data-section="Policy Rules">Policy Rules</a>
+            <a class="rail-link" href="#" data-section="Delivery Channels">Delivery Channels</a>
+            <a class="rail-link" href="#" data-section="Action Ledger">Action Ledger</a>
+            <a class="rail-link" href="#" data-section="Approval Settings">Approval Settings</a>
+          </div>
+        </aside>
+
+        <main class="main-view">
+          <section class="record-header" aria-label="Account record header">
+            <div class="record-identity">
+              <div class="record-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M4 20V8.5L12 4l8 4.5V20h-5.2v-5.8H9.2V20H4Zm2-2h1.2v-5.8h9.6V18H18V9.7l-6-3.4-6 3.4V18Z"></path>
+                </svg>
+              </div>
+              <div>
+                <span class="record-object">Account</span>
+                <h1 id="record-title">Acme Global Bank</h1>
+              </div>
+            </div>
+            <div class="record-actions">
+              <button id="follow-button" class="sf-button" type="button">Follow</button>
+              <button id="new-task-button" class="sf-button" type="button">New Task</button>
+              <button id="run-button" class="sf-button brand" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 5v14l11-7z"></path>
+                </svg>
+                <span>Run Health Scan</span>
+              </button>
+            </div>
+          </section>
+
+          <section id="summary" class="highlights" aria-label="Account health summary"></section>
+
+          <section id="alert-card" class="sf-alert" aria-live="polite"></section>
+
+          <div class="layout-grid">
+            <section class="sf-card wide-card" aria-label="Agent run timeline">
+              <div class="card-header">
+                <div>
+                  <h2>Agent Run</h2>
+                  <p id="run-status">Continuous health monitoring is active</p>
+                </div>
+                <span id="run-badge" class="sf-badge success">Completed</span>
+              </div>
+              <div id="workflow" class="path"></div>
+            </section>
+
+            <section class="sf-card assistant-card" aria-label="Agentforce assistant">
+              <div class="assistant-head">
+                <div class="einstein-mark" aria-hidden="true">AI</div>
+                <div>
+                  <h2>Agentforce Summary</h2>
+                  <p id="assistant-summary">Preparing account summary.</p>
+                </div>
+              </div>
+              <div id="assistant-next-best" class="next-best"></div>
+            </section>
+          </div>
+
+          <div class="layout-grid lower">
+            <section class="sf-card" aria-label="Prioritized health findings">
+              <div class="card-header">
+                <div>
+                  <h2>Health Findings</h2>
+                  <p>Prioritized by severity, confidence, segment policy, and business context.</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="sf-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Finding</th>
+                      <th scope="col">Severity</th>
+                      <th scope="col">Owner</th>
+                      <th scope="col">Agent Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="findings"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="sf-card" aria-label="Delivery channel preview">
+              <div class="card-header">
+                <div>
+                  <h2>Delivery Preview</h2>
+                  <p>What owners receive without opening another dashboard.</p>
+                </div>
+              </div>
+              <div class="sf-tabs" role="tablist" aria-label="Delivery channels">
+                <button type="button" data-channel="slack" class="is-active">Slack</button>
+                <button type="button" data-channel="email">Email</button>
+                <button type="button" data-channel="webhook">Webhook</button>
+              </div>
+              <div class="delivery-actions">
+                <button id="post-slack-button" class="sf-button" type="button">Post to Slack</button>
+                <button id="send-email-button" class="sf-button" type="button">Send Email</button>
+                <button id="send-webhook-button" class="sf-button" type="button">Send Webhook</button>
+                <button id="copy-payload-button" class="sf-button" type="button">Copy Payload</button>
+              </div>
+              <pre id="channel-output" class="message-preview"></pre>
+            </section>
+          </div>
+
+          <div class="layout-grid lower">
+            <section class="sf-card" aria-label="Approval queue">
+              <div class="card-header">
+                <div>
+                  <h2>Approval Queue</h2>
+                  <p>Human approval is required before sensitive Salesforce changes.</p>
+                </div>
+              </div>
+              <div id="actions" class="approval-list"></div>
+            </section>
+
+            <section class="sf-card" aria-label="Health policy">
+              <div class="card-header">
+                <div>
+                  <h2>Health Policy</h2>
+                  <p>Segment-specific definition of customer health.</p>
+                </div>
+              </div>
+              <div id="policy" class="policy-panel"></div>
+            </section>
+          </div>
+        </main>
+      </div>
+      <div id="toast-region" class="toast-region" aria-live="polite" aria-label="Notifications"></div>
+    </div>
+  </body>
+</html>

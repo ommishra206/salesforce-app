@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "webhook-viewer",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["local_webhook_viewer.py"],
+      "port": 8787
+    },
+    {
+      "name": "customer-health-ui",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "/Users/omprakash.mishra/workspace/claude_code_salesforce_customer_health/ui", "run", "serve"],
+      "port": 4173
+    }
+  ]
+}

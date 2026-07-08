@@ -1,0 +1,6 @@
+flask>=3.0.0
+requests>=2.31.0
+click>=8.1.7
+rich>=13.7.0
+schedule>=1.2.1
+python-dateutil>=2.8.2

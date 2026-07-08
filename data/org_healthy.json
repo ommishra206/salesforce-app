@@ -1,0 +1,219 @@
+{
+  "org_id": "00DHQ2FCYHVoi7gt8M",
+  "org_name": "GreenField Industries",
+  "persona": "healthy",
+  "description": "Well-maintained org, active admin, MFA enforced, no major debt",
+  "edition": "Enterprise",
+  "generated_at": "2026-07-07T04:31:25.777636Z",
+  "users": [
+    {
+      "id": "005Py6fBHZKBr5FqEh",
+      "name": "Alice Ram\u00edrez",
+      "username": "alice.ramirez@acme.sf",
+      "profile": "System Administrator",
+      "is_active": true,
+      "last_login": "2026-07-05T04:31:25.777639Z",
+      "mfa_enabled": true,
+      "ip_restrictions": true
+    },
+    {
+      "id": "005DGFdBlrV4yvURUL",
+      "name": "Bob Chen",
+      "username": "bob.chen@acme.sf",
+      "profile": "System Administrator",
+      "is_active": true,
+      "last_login": "2026-07-06T04:31:25.777642Z",
+      "mfa_enabled": true,
+      "ip_restrictions": true
+    }
+  ],
+  "permission_sets": [
+    {
+      "id": "0PS8O86MCeNxe8QoFe",
+      "name": "SalesRepAccess",
+      "description": "Standard sales rep permissions",
+      "object_permissions": 4,
+      "field_permissions": 12,
+      "system_permissions": [],
+      "assigned_users": 45,
+      "last_used": "2026-07-06T04:31:25.777645Z"
+    },
+    {
+      "id": "0PSEC4Rd9nxl4omk4d",
+      "name": "ServiceAgentAccess",
+      "description": "Service cloud permissions",
+      "object_permissions": 3,
+      "field_permissions": 8,
+      "system_permissions": [],
+      "assigned_users": 30,
+      "last_used": "2026-07-07T04:31:25.777649Z"
+    }
+  ],
+  "sharing_rules": [
+    {
+      "id": "0A4IHJk569KIGpemRy",
+      "object": "Account",
+      "type": "criteria_based",
+      "access_level": "Read",
+      "description": "Regional account sharing"
+    }
+  ],
+  "flows": [
+    {
+      "id": "301WCWljvgpP6MpLRx",
+      "name": "Lead_Assignment_Flow",
+      "type": "AutoLaunchedFlow",
+      "api_version": "58.0",
+      "status": "Active",
+      "last_run": "2026-07-07T04:31:25.777665Z",
+      "error_rate": 0.001,
+      "run_count_30d": 4500
+    },
+    {
+      "id": "3014uzUUuqD6vsPlHo",
+      "name": "Case_Escalation_Flow",
+      "type": "AutoLaunchedFlow",
+      "api_version": "58.0",
+      "status": "Active",
+      "last_run": "2026-07-06T04:31:25.777668Z",
+      "error_rate": 0.002,
+      "run_count_30d": 2100
+    }
+  ],
+  "custom_objects": [
+    {
+      "id": "01IkOyk6InZl8mFeP4",
+      "api_name": "Customer_Health__c",
+      "label": "Customer Health",
+      "record_count": 12500,
+      "last_record_created": "2026-07-07T04:31:25.777672Z",
+      "fields": [
+        {
+          "api_name": "field_1__c",
+          "last_modified": "2026-06-17T04:31:25.777677Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_2__c",
+          "last_modified": "2026-06-26T04:31:25.777679Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_3__c",
+          "last_modified": "2026-06-27T04:31:25.777681Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_4__c",
+          "last_modified": "2026-07-05T04:31:25.777683Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_5__c",
+          "last_modified": "2026-06-10T04:31:25.777685Z",
+          "in_use": true
+        }
+      ],
+      "has_index": true
+    },
+    {
+      "id": "01IwRgqPTCnsAtKaW4",
+      "api_name": "Project_Tracker__c",
+      "label": "Project Tracker",
+      "record_count": 3400,
+      "last_record_created": "2026-07-06T04:31:25.777688Z",
+      "fields": [
+        {
+          "api_name": "field_1__c",
+          "last_modified": "2026-06-08T04:31:25.777691Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_2__c",
+          "last_modified": "2026-06-22T04:31:25.777692Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_3__c",
+          "last_modified": "2026-06-13T04:31:25.777694Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_4__c",
+          "last_modified": "2026-06-17T04:31:25.777696Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_5__c",
+          "last_modified": "2026-06-21T04:31:25.777697Z",
+          "in_use": true
+        }
+      ],
+      "has_index": true
+    }
+  ],
+  "apex_classes": [
+    {
+      "id": "01plHmj504CAQwNYX1",
+      "name": "AccountTriggerHandler",
+      "api_version": "58.0",
+      "last_modified": "2026-06-27T04:31:25.777703Z",
+      "status": "Active",
+      "test_coverage": 88,
+      "is_deprecated": false
+    },
+    {
+      "id": "01p8djrJIkNGDkWzNU",
+      "name": "LeadConversionService",
+      "api_version": "57.0",
+      "last_modified": "2026-06-07T04:31:25.777706Z",
+      "status": "Active",
+      "test_coverage": 92,
+      "is_deprecated": false
+    }
+  ],
+  "api_usage": {
+    "daily_api_requests": 45000,
+    "daily_api_limit": 1000000,
+    "concurrent_api_requests": 8,
+    "concurrent_api_limit": 25,
+    "bulk_api_batches_24h": 120,
+    "bulk_api_limit": 10000,
+    "soql_queries_per_request_avg": 42,
+    "soql_limit": 100
+  },
+  "storage": {
+    "data_storage_mb": 2100,
+    "data_storage_limit_mb": 10240,
+    "file_storage_mb": 800,
+    "file_storage_limit_mb": 20480
+  },
+  "reports": [
+    {
+      "id": "00OoIoQvovkFgANQit",
+      "name": "Q3 Pipeline Report",
+      "last_run": "2026-07-06T04:31:25.777281Z",
+      "run_count_30d": 145
+    },
+    {
+      "id": "00OBDnaJvCzxSolORe",
+      "name": "Support Backlog",
+      "last_run": "2026-07-07T04:31:25.777625Z",
+      "run_count_30d": 312
+    }
+  ],
+  "dashboards": [
+    {
+      "id": "01ZKAkIfldrBD9nwfb",
+      "name": "Sales Leadership Dashboard",
+      "last_viewed": "2026-07-07T04:31:25.777629Z",
+      "view_count_30d": 890
+    },
+    {
+      "id": "01ZqXXbuLW8Wk7zR6Q",
+      "name": "Service Metrics",
+      "last_viewed": "2026-07-05T04:31:25.777632Z",
+      "view_count_30d": 220
+    }
+  ]
+}

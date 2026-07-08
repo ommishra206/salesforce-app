@@ -1,0 +1,338 @@
+[
+  {
+    "id": "acme-bank:mfa-gap:action",
+    "customerId": "acme-bank",
+    "findingId": "acme-bank:mfa-gap",
+    "title": "Requested approval for mfa coverage below segment policy",
+    "status": "approval_required",
+    "type": "security-control",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Human approval required before mutating security, permissions, integrations, or retention posture.",
+      "Approver sees blast radius, affected objects/users, and dry-run diff."
+    ],
+    "rollback": "Rollback plan must be accepted before approval can be granted.",
+    "approvers": [
+      "Salesforce admin",
+      "Security owner"
+    ]
+  },
+  {
+    "id": "acme-bank:oauth-sprawl:action",
+    "customerId": "acme-bank",
+    "findingId": "acme-bank:oauth-sprawl",
+    "title": "Requested approval for connected apps use broad oauth scopes",
+    "status": "approval_required",
+    "type": "security-control",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Human approval required before mutating security, permissions, integrations, or retention posture.",
+      "Approver sees blast radius, affected objects/users, and dry-run diff."
+    ],
+    "rollback": "Rollback plan must be accepted before approval can be granted.",
+    "approvers": [
+      "Salesforce admin",
+      "Security owner"
+    ]
+  },
+  {
+    "id": "acme-bank:inactive-admins:action",
+    "customerId": "acme-bank",
+    "findingId": "acme-bank:inactive-admins",
+    "title": "Requested approval for inactive admins retain privileged access",
+    "status": "approval_required",
+    "type": "permission-change",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Human approval required before mutating security, permissions, integrations, or retention posture.",
+      "Approver sees blast radius, affected objects/users, and dry-run diff."
+    ],
+    "rollback": "Rollback plan must be accepted before approval can be granted.",
+    "approvers": [
+      "Salesforce admin",
+      "Security owner"
+    ]
+  },
+  {
+    "id": "acme-bank:event-monitoring-disabled:action",
+    "customerId": "acme-bank",
+    "findingId": "acme-bank:event-monitoring-disabled",
+    "title": "Requested approval for event monitoring is disabled for a sensitive segment",
+    "status": "approval_required",
+    "type": "security-control",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Human approval required before mutating security, permissions, integrations, or retention posture.",
+      "Approver sees blast radius, affected objects/users, and dry-run diff."
+    ],
+    "rollback": "Rollback plan must be accepted before approval can be granted.",
+    "approvers": [
+      "Salesforce admin",
+      "Security owner"
+    ]
+  },
+  {
+    "id": "acme-bank:flow-failure-rate:action",
+    "customerId": "acme-bank",
+    "findingId": "acme-bank:flow-failure-rate",
+    "title": "Opened owner-routed remediation ticket for flow failure rate exceeds policy",
+    "status": "executed",
+    "type": "ops-ticket",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "No Salesforce configuration changed.",
+      "Ticket includes evidence, likely owner, and suggested next step."
+    ],
+    "rollback": "Close generated ticket or mark as false positive.",
+    "approvers": []
+  },
+  {
+    "id": "acme-bank:backup-stale:action",
+    "customerId": "acme-bank",
+    "findingId": "acme-bank:backup-stale",
+    "title": "Requested approval for metadata backup is stale",
+    "status": "approval_required",
+    "type": "data-retention",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Human approval required before mutating security, permissions, integrations, or retention posture.",
+      "Approver sees blast radius, affected objects/users, and dry-run diff."
+    ],
+    "rollback": "Rollback plan must be accepted before approval can be granted.",
+    "approvers": [
+      "Salesforce admin",
+      "Security owner"
+    ]
+  },
+  {
+    "id": "acme-bank:integration-failures:action",
+    "customerId": "acme-bank",
+    "findingId": "acme-bank:integration-failures",
+    "title": "Opened owner-routed remediation ticket for integration reliability is drifting",
+    "status": "executed",
+    "type": "ops-ticket",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "No Salesforce configuration changed.",
+      "Ticket includes evidence, likely owner, and suggested next step."
+    ],
+    "rollback": "Close generated ticket or mark as false positive.",
+    "approvers": []
+  },
+  {
+    "id": "acme-bank:ai-readiness-risk:action",
+    "customerId": "acme-bank",
+    "findingId": "acme-bank:ai-readiness-risk",
+    "title": "Opened owner-routed remediation ticket for ai readiness is below launch threshold",
+    "status": "executed",
+    "type": "ops-ticket",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "No Salesforce configuration changed.",
+      "Ticket includes evidence, likely owner, and suggested next step."
+    ],
+    "rollback": "Close generated ticket or mark as false positive.",
+    "approvers": []
+  },
+  {
+    "id": "acme-bank:debug-log-left-on:action",
+    "customerId": "acme-bank",
+    "findingId": "acme-bank:debug-log-left-on",
+    "title": "Disabled expired debug logs",
+    "status": "executed",
+    "type": "salesforce-mutation",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Allowed by segment auto-fix policy.",
+      "Reversible operation limited to expired debug trace flags.",
+      "Pre-action dry run found no active support investigation tags."
+    ],
+    "rollback": "Re-enable prior trace flags from the ledger snapshot within 15 minutes.",
+    "approvers": []
+  },
+  {
+    "id": "acme-bank:apex-regression:action",
+    "customerId": "acme-bank",
+    "findingId": "acme-bank:apex-regression",
+    "title": "Opened owner-routed remediation ticket for apex p95 latency is regressing",
+    "status": "executed",
+    "type": "ops-ticket",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "No Salesforce configuration changed.",
+      "Ticket includes evidence, likely owner, and suggested next step."
+    ],
+    "rollback": "Close generated ticket or mark as false positive.",
+    "approvers": []
+  },
+  {
+    "id": "acme-bank:unused-metadata:action",
+    "customerId": "acme-bank",
+    "findingId": "acme-bank:unused-metadata",
+    "title": "Opened owner-routed remediation ticket for unused metadata is accumulating",
+    "status": "executed",
+    "type": "ops-ticket",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "No Salesforce configuration changed.",
+      "Ticket includes evidence, likely owner, and suggested next step."
+    ],
+    "rollback": "Close generated ticket or mark as false positive.",
+    "approvers": []
+  },
+  {
+    "id": "coral-cloud:flow-failure-rate:action",
+    "customerId": "coral-cloud",
+    "findingId": "coral-cloud:flow-failure-rate",
+    "title": "Opened owner-routed remediation ticket for flow failure rate exceeds policy",
+    "status": "executed",
+    "type": "ops-ticket",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "No Salesforce configuration changed.",
+      "Ticket includes evidence, likely owner, and suggested next step."
+    ],
+    "rollback": "Close generated ticket or mark as false positive.",
+    "approvers": []
+  },
+  {
+    "id": "coral-cloud:debug-log-left-on:action",
+    "customerId": "coral-cloud",
+    "findingId": "coral-cloud:debug-log-left-on",
+    "title": "Disabled expired debug logs",
+    "status": "executed",
+    "type": "salesforce-mutation",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Allowed by segment auto-fix policy.",
+      "Reversible operation limited to expired debug trace flags.",
+      "Pre-action dry run found no active support investigation tags."
+    ],
+    "rollback": "Re-enable prior trace flags from the ledger snapshot within 15 minutes.",
+    "approvers": []
+  },
+  {
+    "id": "medstart-health:mfa-gap:action",
+    "customerId": "medstart-health",
+    "findingId": "medstart-health:mfa-gap",
+    "title": "Requested approval for mfa coverage below segment policy",
+    "status": "approval_required",
+    "type": "security-control",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Human approval required before mutating security, permissions, integrations, or retention posture.",
+      "Approver sees blast radius, affected objects/users, and dry-run diff."
+    ],
+    "rollback": "Rollback plan must be accepted before approval can be granted.",
+    "approvers": [
+      "Salesforce admin",
+      "Compliance owner"
+    ]
+  },
+  {
+    "id": "medstart-health:oauth-sprawl:action",
+    "customerId": "medstart-health",
+    "findingId": "medstart-health:oauth-sprawl",
+    "title": "Requested approval for connected apps use broad oauth scopes",
+    "status": "approval_required",
+    "type": "security-control",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Human approval required before mutating security, permissions, integrations, or retention posture.",
+      "Approver sees blast radius, affected objects/users, and dry-run diff."
+    ],
+    "rollback": "Rollback plan must be accepted before approval can be granted.",
+    "approvers": [
+      "Salesforce admin",
+      "Compliance owner"
+    ]
+  },
+  {
+    "id": "medstart-health:event-monitoring-disabled:action",
+    "customerId": "medstart-health",
+    "findingId": "medstart-health:event-monitoring-disabled",
+    "title": "Requested approval for event monitoring is disabled for a sensitive segment",
+    "status": "approval_required",
+    "type": "security-control",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Human approval required before mutating security, permissions, integrations, or retention posture.",
+      "Approver sees blast radius, affected objects/users, and dry-run diff."
+    ],
+    "rollback": "Rollback plan must be accepted before approval can be granted.",
+    "approvers": [
+      "Salesforce admin",
+      "Compliance owner"
+    ]
+  },
+  {
+    "id": "medstart-health:inactive-admins:action",
+    "customerId": "medstart-health",
+    "findingId": "medstart-health:inactive-admins",
+    "title": "Requested approval for inactive admins retain privileged access",
+    "status": "approval_required",
+    "type": "permission-change",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Human approval required before mutating security, permissions, integrations, or retention posture.",
+      "Approver sees blast radius, affected objects/users, and dry-run diff."
+    ],
+    "rollback": "Rollback plan must be accepted before approval can be granted.",
+    "approvers": [
+      "Salesforce admin",
+      "Compliance owner"
+    ]
+  },
+  {
+    "id": "medstart-health:backup-stale:action",
+    "customerId": "medstart-health",
+    "findingId": "medstart-health:backup-stale",
+    "title": "Requested approval for metadata backup is stale",
+    "status": "approval_required",
+    "type": "data-retention",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "Human approval required before mutating security, permissions, integrations, or retention posture.",
+      "Approver sees blast radius, affected objects/users, and dry-run diff."
+    ],
+    "rollback": "Rollback plan must be accepted before approval can be granted.",
+    "approvers": [
+      "Salesforce admin",
+      "Compliance owner"
+    ]
+  },
+  {
+    "id": "medstart-health:unused-metadata:action",
+    "customerId": "medstart-health",
+    "findingId": "medstart-health:unused-metadata",
+    "title": "Opened owner-routed remediation ticket for unused metadata is accumulating",
+    "status": "executed",
+    "type": "ops-ticket",
+    "guardrails": [
+      "Evidence and confidence included in every pushed finding.",
+      "All actions are written to the audit ledger with initiator, timestamp, and rollback note.",
+      "No Salesforce configuration changed.",
+      "Ticket includes evidence, likely owner, and suggested next step."
+    ],
+    "rollback": "Close generated ticket or mark as false positive.",
+    "approvers": []
+  }
+]

@@ -1,0 +1,96 @@
+{
+  "regulated-enterprise": {
+    "label": "Regulated enterprise",
+    "healthDefinition": "Security posture and change readiness outweigh raw performance.",
+    "weights": {
+      "security": 0.38,
+      "performance": 0.18,
+      "configuration": 0.18,
+      "technicalDebt": 0.16,
+      "adoption": 0.1
+    },
+    "thresholds": {
+      "mfaCoverage": 0.98,
+      "inactiveAdmins": 3,
+      "apexP95Ms": 1800,
+      "apexP95TrendPct": 0.2,
+      "flowFailureRate": 0.035,
+      "apiErrorRate": 0.025,
+      "customFieldsUnusedPct": 0.18,
+      "debugLogHours": 24,
+      "backupAgeDays": 7,
+      "integrationFailures": 10,
+      "licenseWastePct": 0.15,
+      "aiReadinessScore": 75
+    },
+    "guardrails": {
+      "minAutofixConfidence": 0.85,
+      "allowedAutoFixes": ["debug-log-left-on"],
+      "approvalRoles": ["Salesforce admin", "Security owner"],
+      "approvalRequiredFor": ["permission-change", "security-control", "data-retention", "integration-throttle"]
+    }
+  },
+  "growth-commercial": {
+    "label": "Growth commercial",
+    "healthDefinition": "Revenue workflow continuity and admin time saved are primary.",
+    "weights": {
+      "security": 0.24,
+      "performance": 0.24,
+      "configuration": 0.2,
+      "technicalDebt": 0.16,
+      "adoption": 0.16
+    },
+    "thresholds": {
+      "mfaCoverage": 0.9,
+      "inactiveAdmins": 5,
+      "apexP95Ms": 1600,
+      "apexP95TrendPct": 0.25,
+      "flowFailureRate": 0.045,
+      "apiErrorRate": 0.03,
+      "customFieldsUnusedPct": 0.24,
+      "debugLogHours": 24,
+      "backupAgeDays": 14,
+      "integrationFailures": 15,
+      "licenseWastePct": 0.2,
+      "aiReadinessScore": 65
+    },
+    "guardrails": {
+      "minAutofixConfidence": 0.8,
+      "allowedAutoFixes": ["debug-log-left-on"],
+      "approvalRoles": ["Salesforce admin"],
+      "approvalRequiredFor": ["permission-change", "security-control", "data-retention"]
+    }
+  },
+  "healthcare-midmarket": {
+    "label": "Healthcare midmarket",
+    "healthDefinition": "Compliance, integration reliability, and PHI-adjacent controls define health.",
+    "weights": {
+      "security": 0.34,
+      "performance": 0.16,
+      "configuration": 0.22,
+      "technicalDebt": 0.14,
+      "adoption": 0.14
+    },
+    "thresholds": {
+      "mfaCoverage": 0.96,
+      "inactiveAdmins": 3,
+      "apexP95Ms": 1700,
+      "apexP95TrendPct": 0.22,
+      "flowFailureRate": 0.035,
+      "apiErrorRate": 0.02,
+      "customFieldsUnusedPct": 0.2,
+      "debugLogHours": 24,
+      "backupAgeDays": 10,
+      "integrationFailures": 8,
+      "licenseWastePct": 0.18,
+      "aiReadinessScore": 72
+    },
+    "guardrails": {
+      "minAutofixConfidence": 0.86,
+      "allowedAutoFixes": ["debug-log-left-on"],
+      "approvalRoles": ["Salesforce admin", "Compliance owner"],
+      "approvalRequiredFor": ["permission-change", "security-control", "data-retention", "integration-throttle"]
+    }
+  }
+}
+

@@ -1,0 +1,18 @@
+# Secrets — never commit real credentials
+demo.env
+.env
+
+# macOS / local editor state
+.DS_Store
+.claude/scheduled_tasks.lock
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Generated data / audit logs
+data/*.jsonl
+ui/out/live-demo-events.jsonl
+ui/tmp/

@@ -1,0 +1,495 @@
+{
+  "org_id": "00DJfhrkc88m9U9xTX",
+  "org_name": "BigCo Enterprises",
+  "persona": "bloated_stable",
+  "description": "Operationally stable but significant technical debt and unused resources",
+  "edition": "Unlimited",
+  "generated_at": "2026-07-07T04:31:25.958730Z",
+  "users": [
+    {
+      "id": "005m0K8dqHCnibPk9V",
+      "name": "Alice Ram\u00edrez",
+      "username": "alice.ramirez@acme.sf",
+      "profile": "System Administrator",
+      "is_active": true,
+      "last_login": "2026-07-05T04:31:25.958732Z",
+      "mfa_enabled": true,
+      "ip_restrictions": true
+    },
+    {
+      "id": "005YNjdJ8ivvq8ADDY",
+      "name": "Bob Chen",
+      "username": "bob.chen@acme.sf",
+      "profile": "System Administrator",
+      "is_active": true,
+      "last_login": "2026-07-06T04:31:25.958735Z",
+      "mfa_enabled": true,
+      "ip_restrictions": true
+    },
+    {
+      "id": "00511CyCwoGR4iXTfy",
+      "name": "Ed Builder",
+      "username": "ed.builder@acme.sf",
+      "profile": "Standard User",
+      "is_active": true,
+      "last_login": "2026-07-02T04:31:25.958738Z",
+      "mfa_enabled": true,
+      "ip_restrictions": false
+    }
+  ],
+  "permission_sets": [
+    {
+      "id": "0PSy0CmvdmzIbG7jhJ",
+      "name": "SalesRepAccess",
+      "description": "Standard sales rep permissions",
+      "object_permissions": 4,
+      "field_permissions": 12,
+      "system_permissions": [],
+      "assigned_users": 45,
+      "last_used": "2026-07-06T04:31:25.958741Z"
+    },
+    {
+      "id": "0PS7t8K6oLO2KKp9Ow",
+      "name": "ServiceAgentAccess",
+      "description": "Service cloud permissions",
+      "object_permissions": 3,
+      "field_permissions": 8,
+      "system_permissions": [],
+      "assigned_users": 30,
+      "last_used": "2026-07-07T04:31:25.958743Z"
+    },
+    {
+      "id": "0PSkOB4XWEvxrg33mx",
+      "name": "OldIntegrationPerms",
+      "description": "Legacy ERP integration",
+      "object_permissions": 15,
+      "field_permissions": 40,
+      "system_permissions": [],
+      "assigned_users": 0,
+      "last_used": "2025-06-02T04:31:25.958751Z"
+    },
+    {
+      "id": "0PSLSSsciZ4YVLYGP3",
+      "name": "TempDevAccess_2021",
+      "description": "",
+      "object_permissions": 60,
+      "field_permissions": 200,
+      "system_permissions": [
+        "ModifyAllData",
+        "ViewAllData",
+        "ManageUsers"
+      ],
+      "assigned_users": 12,
+      "last_used": "2025-12-24T04:31:25.958746Z"
+    }
+  ],
+  "sharing_rules": [
+    {
+      "id": "0A4D1CUzyZvd6IpQRq",
+      "object": "Account",
+      "type": "criteria_based",
+      "access_level": "Read",
+      "description": "Regional account sharing"
+    }
+  ],
+  "flows": [
+    {
+      "id": "3015vnpsW6s6MrP4mZ",
+      "name": "Lead_Assignment_Flow",
+      "type": "AutoLaunchedFlow",
+      "api_version": "58.0",
+      "status": "Active",
+      "last_run": "2026-07-07T04:31:25.958756Z",
+      "error_rate": 0.001,
+      "run_count_30d": 4500
+    },
+    {
+      "id": "301qL480nPXMVlJO3D",
+      "name": "Case_Escalation_Flow",
+      "type": "AutoLaunchedFlow",
+      "api_version": "58.0",
+      "status": "Active",
+      "last_run": "2026-07-06T04:31:25.958759Z",
+      "error_rate": 0.002,
+      "run_count_30d": 2100
+    },
+    {
+      "id": "301tVTdLmIidoeBbIx",
+      "name": "Old_Opportunity_Router",
+      "type": "AutoLaunchedFlow",
+      "api_version": "44.0",
+      "status": "Active",
+      "last_run": "2025-12-19T04:31:25.958762Z",
+      "error_rate": 0.18,
+      "run_count_30d": 0
+    },
+    {
+      "id": "301lkvO5r6qU6FyZUv",
+      "name": "Legacy_Flow_1",
+      "type": "ScreenFlow",
+      "api_version": "50.0",
+      "status": "Inactive",
+      "last_run": "2025-10-15T04:31:25.958768Z",
+      "error_rate": 0.0,
+      "run_count_30d": 0
+    },
+    {
+      "id": "301wiqrBCfB4CBEJgg",
+      "name": "Legacy_Flow_2",
+      "type": "ScreenFlow",
+      "api_version": "50.0",
+      "status": "Inactive",
+      "last_run": "2024-11-30T04:31:25.958771Z",
+      "error_rate": 0.0,
+      "run_count_30d": 0
+    },
+    {
+      "id": "301tjrbuCjooPRTO5y",
+      "name": "Legacy_Flow_3",
+      "type": "ScreenFlow",
+      "api_version": "50.0",
+      "status": "Inactive",
+      "last_run": "2025-07-28T04:31:25.958776Z",
+      "error_rate": 0.0,
+      "run_count_30d": 0
+    },
+    {
+      "id": "301DhzbEK4Z6pRMMsH",
+      "name": "Legacy_Flow_4",
+      "type": "ScreenFlow",
+      "api_version": "50.0",
+      "status": "Inactive",
+      "last_run": "2025-02-28T04:31:25.958779Z",
+      "error_rate": 0.0,
+      "run_count_30d": 0
+    },
+    {
+      "id": "301ZpnBLasRE6mQ5An",
+      "name": "Legacy_Flow_5",
+      "type": "ScreenFlow",
+      "api_version": "50.0",
+      "status": "Inactive",
+      "last_run": "2024-11-15T04:31:25.958783Z",
+      "error_rate": 0.0,
+      "run_count_30d": 0
+    },
+    {
+      "id": "301egqI5tI1f5CN7FE",
+      "name": "Legacy_Flow_6",
+      "type": "ScreenFlow",
+      "api_version": "50.0",
+      "status": "Inactive",
+      "last_run": "2024-12-11T04:31:25.958786Z",
+      "error_rate": 0.0,
+      "run_count_30d": 0
+    },
+    {
+      "id": "301mOaO4Rv9y1HsnIk",
+      "name": "Legacy_Flow_7",
+      "type": "ScreenFlow",
+      "api_version": "50.0",
+      "status": "Inactive",
+      "last_run": "2025-04-13T04:31:25.958789Z",
+      "error_rate": 0.0,
+      "run_count_30d": 0
+    }
+  ],
+  "custom_objects": [
+    {
+      "id": "01Iax24K61qXAir1v6",
+      "api_name": "Customer_Health__c",
+      "label": "Customer Health",
+      "record_count": 12500,
+      "last_record_created": "2026-07-07T04:31:25.958792Z",
+      "fields": [
+        {
+          "api_name": "field_1__c",
+          "last_modified": "2026-06-16T04:31:25.958794Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_2__c",
+          "last_modified": "2026-06-21T04:31:25.958796Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_3__c",
+          "last_modified": "2026-06-13T04:31:25.958798Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_4__c",
+          "last_modified": "2026-06-16T04:31:25.958799Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_5__c",
+          "last_modified": "2026-07-01T04:31:25.958801Z",
+          "in_use": true
+        }
+      ],
+      "has_index": true
+    },
+    {
+      "id": "01IT7J6XMdJHkTrwOC",
+      "api_name": "Project_Tracker__c",
+      "label": "Project Tracker",
+      "record_count": 3400,
+      "last_record_created": "2026-07-06T04:31:25.958804Z",
+      "fields": [
+        {
+          "api_name": "field_1__c",
+          "last_modified": "2026-06-19T04:31:25.958805Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_2__c",
+          "last_modified": "2026-06-09T04:31:25.958807Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_3__c",
+          "last_modified": "2026-06-12T04:31:25.958808Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_4__c",
+          "last_modified": "2026-07-01T04:31:25.958810Z",
+          "in_use": true
+        },
+        {
+          "api_name": "field_5__c",
+          "last_modified": "2026-07-01T04:31:25.958811Z",
+          "in_use": true
+        }
+      ],
+      "has_index": true
+    },
+    {
+      "id": "01IfIwFjB1gk8frqBu",
+      "api_name": "Legacy_Integration__c",
+      "label": "Legacy Integration",
+      "record_count": 890000,
+      "last_record_created": "2025-12-29T04:31:25.958814Z",
+      "fields": [
+        {
+          "api_name": "old_field_1__c",
+          "last_modified": "2025-10-26T04:31:25.958816Z",
+          "in_use": false
+        },
+        {
+          "api_name": "old_field_2__c",
+          "last_modified": "2025-11-08T04:31:25.958818Z",
+          "in_use": false
+        },
+        {
+          "api_name": "old_field_3__c",
+          "last_modified": "2025-08-30T04:31:25.958819Z",
+          "in_use": false
+        },
+        {
+          "api_name": "bloat_field_1__c",
+          "last_modified": "2024-09-06T04:31:25.958821Z",
+          "in_use": false
+        },
+        {
+          "api_name": "bloat_field_2__c",
+          "last_modified": "2025-01-27T04:31:25.958823Z",
+          "in_use": false
+        },
+        {
+          "api_name": "bloat_field_3__c",
+          "last_modified": "2024-11-17T04:31:25.958824Z",
+          "in_use": false
+        },
+        {
+          "api_name": "bloat_field_4__c",
+          "last_modified": "2024-11-19T04:31:25.958826Z",
+          "in_use": false
+        },
+        {
+          "api_name": "bloat_field_5__c",
+          "last_modified": "2025-08-27T04:31:25.958827Z",
+          "in_use": false
+        },
+        {
+          "api_name": "bloat_field_6__c",
+          "last_modified": "2025-07-15T04:31:25.958829Z",
+          "in_use": false
+        },
+        {
+          "api_name": "bloat_field_7__c",
+          "last_modified": "2024-11-10T04:31:25.958830Z",
+          "in_use": false
+        },
+        {
+          "api_name": "bloat_field_8__c",
+          "last_modified": "2025-07-21T04:31:25.958832Z",
+          "in_use": false
+        },
+        {
+          "api_name": "bloat_field_9__c",
+          "last_modified": "2025-01-29T04:31:25.958833Z",
+          "in_use": false
+        },
+        {
+          "api_name": "bloat_field_10__c",
+          "last_modified": "2025-04-03T04:31:25.958836Z",
+          "in_use": false
+        },
+        {
+          "api_name": "bloat_field_11__c",
+          "last_modified": "2025-03-31T04:31:25.958838Z",
+          "in_use": false
+        }
+      ],
+      "has_index": false
+    },
+    {
+      "id": "01IdjBogUZhbhesuzG",
+      "api_name": "Temp_Migration_Data__c",
+      "label": "Temp Migration Data",
+      "record_count": 0,
+      "last_record_created": "2025-06-02T04:31:25.958840Z",
+      "fields": [],
+      "has_index": false,
+      "is_empty": true
+    }
+  ],
+  "apex_classes": [
+    {
+      "id": "01pkS1npauJ4SyJb9o",
+      "name": "AccountTriggerHandler",
+      "api_version": "58.0",
+      "last_modified": "2026-06-27T04:31:25.958843Z",
+      "status": "Active",
+      "test_coverage": 88,
+      "is_deprecated": false
+    },
+    {
+      "id": "01pYEmVfofJH80kPtY",
+      "name": "LeadConversionService",
+      "api_version": "57.0",
+      "last_modified": "2026-06-07T04:31:25.958846Z",
+      "status": "Active",
+      "test_coverage": 92,
+      "is_deprecated": false
+    },
+    {
+      "id": "01pXi1VhfFeguuvQ8K",
+      "name": "LegacySOQLHelper",
+      "api_version": "30.0",
+      "last_modified": "2024-04-28T04:31:25.958849Z",
+      "status": "Active",
+      "test_coverage": 12,
+      "is_deprecated": true
+    },
+    {
+      "id": "01psEsixVnlJSEAWWM",
+      "name": "OldIntegrationAdapter",
+      "api_version": "35.0",
+      "last_modified": "2024-11-14T04:31:25.958851Z",
+      "status": "Active",
+      "test_coverage": 0,
+      "is_deprecated": true
+    }
+  ],
+  "api_usage": {
+    "daily_api_requests": 620000,
+    "daily_api_limit": 1000000,
+    "concurrent_api_requests": 14,
+    "concurrent_api_limit": 25,
+    "bulk_api_batches_24h": 5500,
+    "bulk_api_limit": 10000,
+    "soql_queries_per_request_avg": 65,
+    "soql_limit": 100
+  },
+  "storage": {
+    "data_storage_mb": 7600,
+    "data_storage_limit_mb": 10240,
+    "file_storage_mb": 12000,
+    "file_storage_limit_mb": 20480
+  },
+  "reports": [
+    {
+      "id": "00OxKyC5eZGVhh8PDL",
+      "name": "Q3 Pipeline Report",
+      "last_run": "2026-07-06T04:31:25.958539Z",
+      "run_count_30d": 145
+    },
+    {
+      "id": "00OS13ApEgY2Dw6d0D",
+      "name": "Support Backlog",
+      "last_run": "2026-07-07T04:31:25.958686Z",
+      "run_count_30d": 312
+    },
+    {
+      "id": "00OvjuOkhjA13OCYHi",
+      "name": "Old_Report_1",
+      "last_run": "2025-06-14T04:31:25.958698Z",
+      "run_count_30d": 0
+    },
+    {
+      "id": "00OoBJperJmI2Ca4au",
+      "name": "Old_Report_2",
+      "last_run": "2025-08-12T04:31:25.958703Z",
+      "run_count_30d": 0
+    },
+    {
+      "id": "00Oaq26taQfWlMrJma",
+      "name": "Old_Report_3",
+      "last_run": "2025-07-23T04:31:25.958706Z",
+      "run_count_30d": 0
+    },
+    {
+      "id": "00OUS2KCFRdHWq6JUW",
+      "name": "Old_Report_4",
+      "last_run": "2025-09-05T04:31:25.958710Z",
+      "run_count_30d": 0
+    },
+    {
+      "id": "00OugWB7oLACHZfCXr",
+      "name": "Old_Report_5",
+      "last_run": "2025-05-29T04:31:25.958713Z",
+      "run_count_30d": 0
+    }
+  ],
+  "dashboards": [
+    {
+      "id": "01Zz34BrO2h1NCqdob",
+      "name": "Sales Leadership Dashboard",
+      "last_viewed": "2026-07-07T04:31:25.958689Z",
+      "view_count_30d": 890
+    },
+    {
+      "id": "01ZuUNzHWpFsItkCbY",
+      "name": "Service Metrics",
+      "last_viewed": "2026-07-05T04:31:25.958692Z",
+      "view_count_30d": 220
+    },
+    {
+      "id": "01ZqnNs8FXuBFgwAgL",
+      "name": "Archived_Dashboard_1",
+      "last_viewed": "2025-10-03T04:31:25.958717Z",
+      "view_count_30d": 0
+    },
+    {
+      "id": "01ZdJK5Lc1InGpmbgC",
+      "name": "Archived_Dashboard_2",
+      "last_viewed": "2025-12-20T04:31:25.958720Z",
+      "view_count_30d": 0
+    },
+    {
+      "id": "01ZS5yxWGmdyrg5xkV",
+      "name": "Archived_Dashboard_3",
+      "last_viewed": "2025-07-03T04:31:25.958723Z",
+      "view_count_30d": 0
+    },
+    {
+      "id": "01Z70xbQet0VGDsYmW",
+      "name": "Archived_Dashboard_4",
+      "last_viewed": "2025-08-28T04:31:25.958727Z",
+      "view_count_30d": 0
+    }
+  ]
+}
