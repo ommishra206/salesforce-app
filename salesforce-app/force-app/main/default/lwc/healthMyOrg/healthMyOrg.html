@@ -20,16 +20,24 @@
 
         <!-- Status + automation -->
         <div class="slds-box slds-box_x-small slds-m-bottom_medium">
-            <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-gutters_x-small">
-                <div class="slds-col slds-p-vertical_xx-small">
-                    <span class={monitoringBadgeClass}>{monitoringLabel}</span>
-                </div>
+            <p class="slds-text-title_caps slds-text-color_weak slds-m-bottom_xx-small">Is it actually running on its own?</p>
+            <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-gutters_x-small slds-m-bottom_x-small">
                 <div class="slds-col slds-p-vertical_xx-small">
                     <span class={automationBadgeClass}>{automationLabel}</span>
                 </div>
             </div>
 
-            <div class="slds-grid slds-wrap slds-gutters_x-small slds-m-top_small" aria-label="Delivery channels">
+            <p class="slds-text-title_caps slds-text-color_weak slds-m-bottom_xx-small">Master switch (separate from the schedule above)</p>
+            <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-gutters_x-small">
+                <div class="slds-col slds-p-vertical_xx-small">
+                    <span class={monitoringBadgeClass} title="A config-level kill switch. If blocked, even a scheduled run does nothing — this does not control whether a schedule exists, only whether it's allowed to act.">
+                        {monitoringLabel}
+                    </span>
+                </div>
+            </div>
+
+            <p class="slds-text-title_caps slds-text-color_weak slds-m-bottom_xx-small slds-m-top_small">Channels</p>
+            <div class="slds-grid slds-wrap slds-gutters_x-small" aria-label="Delivery channels">
                 <template for:each={channels} for:item="c">
                     <div key={c.id} class="slds-col slds-p-vertical_xx-small">
                         <span class={c.badgeClass}>
@@ -40,11 +48,9 @@
             </div>
 
             <p class="slds-text-body_small slds-text-color_weak slds-m-top_small">
-                Configured via Setup &gt; Custom Metadata Types &gt; Health Monitor Config &gt; Manage Records.
-                No custom edit screen needed — Salesforce's own settings UI already does this.
-                Want a Microsoft Teams, PagerDuty, ServiceNow, or SIEM alert instead of (or alongside) Slack?
-                Create a Named Credential pointing at that app's webhook, put its name in
-                <strong>Webhook Named Credential</strong>, and turn on <strong>Webhook Enabled</strong> — no code change.
+                Slack/Email/Notification/Webhook toggles and the master switch live in
+                Setup &gt; Custom Metadata Types &gt; Health Monitor Config &gt; Manage Records — Salesforce's own
+                settings UI, no custom edit screen needed. To connect a new app, use <strong>Other Apps</strong> below.
             </p>
 
             <div class="slds-grid slds-gutters_x-small slds-m-top_small">
@@ -128,5 +134,7 @@
         <c-health-approvals lwc:ref="approvalsCmp"></c-health-approvals>
 
         <c-health-routing-matrix></c-health-routing-matrix>
+
+        <c-health-channels></c-health-channels>
     </div>
 </template>

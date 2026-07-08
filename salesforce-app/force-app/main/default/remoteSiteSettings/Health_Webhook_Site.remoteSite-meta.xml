@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RemoteSiteSetting xmlns="http://soap.sforce.com/2006/04/metadata">
+    <disableProtocolSecurity>false</disableProtocolSecurity>
+    <isActive>true</isActive>
+    <url>https://webhook.site</url>
+    <description>Pre-authorized for live demos — a free, no-signup endpoint that lets an admin add a working "other app" channel with zero extra Setup steps.</description>
+</RemoteSiteSetting>

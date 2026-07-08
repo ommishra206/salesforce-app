@@ -72,5 +72,32 @@
                 </div>
             </article>
         </template>
+
+        <!-- The other half of the journey: what happened after you clicked -->
+        <template if:true={hasDecisions}>
+            <div class="slds-m-top_medium slds-p-top_small" style="border-top: 1px solid #dddbda">
+                <h4 class="slds-text-heading_x-small slds-text-color_weak slds-m-bottom_x-small">Recent Decisions</h4>
+                <table class="slds-table slds-table_bordered slds-table_cell-buffer" aria-label="Recently decided approvals">
+                    <thead>
+                        <tr class="slds-line-height_reset">
+                            <th scope="col"><div class="slds-truncate">Finding</div></th>
+                            <th scope="col"><div class="slds-truncate">Decision</div></th>
+                            <th scope="col"><div class="slds-truncate">By</div></th>
+                            <th scope="col"><div class="slds-truncate">When</div></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template for:each={decisions} for:item="d">
+                            <tr key={d.Id}>
+                                <td><div class="slds-truncate" title={d.Finding_Title__c}>{d.Finding_Title__c}</div></td>
+                                <td><span class={d.statusBadgeClass}>{d.Status__c}</span></td>
+                                <td><div class="slds-truncate">{d.Decided_By__c}</div></td>
+                                <td><div class="slds-truncate slds-text-body_small slds-text-color_weak">{d.decidedWhen}</div></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </template>
     </div>
 </template>

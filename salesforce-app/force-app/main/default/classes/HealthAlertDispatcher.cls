@@ -11,6 +11,7 @@ public with sharing class HealthAlertDispatcher {
         @AuraEnabled public Boolean emailSent = false;
         @AuraEnabled public Boolean slackQueued = false;
         @AuraEnabled public Boolean webhookQueued = false;
+        @AuraEnabled public Integer customChannelsQueued = 0;
         @AuraEnabled public String message;
     }
 
@@ -129,6 +130,24 @@ public with sharing class HealthAlertDispatcher {
             }
         } else if (webhookOn == true) {
             notes.add('webhook enabled but no Named Credential configured');
+        }
+
+        // 5) Other Apps — admin-added Health_Channel__c destinations (Teams, PagerDuty,
+        // ServiceNow, a SIEM, webhook.site). Each channel carries its own Enabled__c
+        // toggle, so this always runs; there's nothing to gate at the config level.
+        try {
+            List<Health_Channel__c> enabledChannels = [
+                SELECT Id FROM Health_Channel__c WHERE Enabled__c = true
+            ];
+            if (!enabledChannels.isEmpty()) {
+                if (!Test.isRunningTest()) {
+                    HealthChannelService.dispatchToAll(webhookPayload(rpt));
+                }
+                out.customChannelsQueued = enabledChannels.size();
+                notes.add(enabledChannels.size() + ' other app channel(s) queued');
+            }
+        } catch (Exception e) {
+            notes.add('other apps dispatch error: ' + e.getMessage());
         }
 
         out.message = String.join(notes, ' · ');
