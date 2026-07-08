@@ -66,4 +66,19 @@ public with sharing class HealthApprovalService {
             Decided_Date__c = System.now()
         );
     }
+
+    /** The other half of the approval journey: what happened after you clicked.
+     *  Answers "did my decision actually get recorded, by whom, when" — the real
+     *  audit trail, visible in the same console you approved from. */
+    @AuraEnabled(cacheable=true)
+    public static List<Health_Approval__c> getRecentDecisions() {
+        return [
+            SELECT Id, Name, Finding_Title__c, Category__c, Severity__c,
+                   Status__c, Decided_By__c, Decided_Date__c
+            FROM Health_Approval__c
+            WHERE Status__c != :STATUS_PENDING
+            ORDER BY Decided_Date__c DESC
+            LIMIT 10
+        ];
+    }
 }

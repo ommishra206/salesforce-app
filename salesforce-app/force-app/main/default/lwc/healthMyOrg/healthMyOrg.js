@@ -100,11 +100,13 @@ export default class HealthMyOrg extends LightningElement {
     get monitoringActive() {
         return !!(this.config && this.config.Monitoring_Enabled__c);
     }
+    // Muted grey ("slds-badge_lightest") for the neutral/off case — a bold theme
+    // color should mean something specific, not just "not the other thing."
     get monitoringBadgeClass() {
-        return 'slds-badge ' + (this.monitoringActive ? 'slds-theme_success' : 'slds-theme_alt-inverse');
+        return 'slds-badge ' + (this.monitoringActive ? 'slds-theme_success' : 'slds-badge_lightest');
     }
     get monitoringLabel() {
-        return this.monitoringActive ? 'Monitoring: ON' : 'Monitoring: OFF';
+        return this.monitoringActive ? 'Config: Monitoring Allowed' : 'Config: Monitoring Blocked';
     }
     get automationActive() {
         return this.automation && this.automation.active;
@@ -115,15 +117,15 @@ export default class HealthMyOrg extends LightningElement {
     get automationLabel() {
         if (!this.automation) return 'Checking…';
         return this.automationActive
-            ? `Automated: ON — next run ${this.formatDate(this.automation.nextFireTime)}`
-            : 'Automated: OFF — manual trigger only';
+            ? `Running automatically — next scan ${this.formatDate(this.automation.nextFireTime)}`
+            : 'Not scheduled — only runs when you click Run Scan Now';
     }
     get channels() {
         if (!this.config) return [];
         return CHANNEL_META.map((c) => ({
             ...c,
             on: !!this.config[c.field],
-            badgeClass: 'slds-badge ' + (this.config[c.field] ? 'slds-theme_success' : 'slds-theme_alt-inverse')
+            badgeClass: 'slds-badge ' + (this.config[c.field] ? 'slds-theme_success' : 'slds-badge_lightest')
         }));
     }
     get gradeBadgeClass() {
@@ -139,7 +141,7 @@ export default class HealthMyOrg extends LightningElement {
         return this.report.findings.map((f, i) => ({
             key: i,
             ...f,
-            sevBadgeClass: 'slds-badge ' + (f.severity === 'critical' ? 'slds-theme_error' : f.severity === 'warning' ? 'slds-theme_warning' : 'slds-theme_alt-inverse')
+            sevBadgeClass: 'slds-badge ' + (f.severity === 'critical' ? 'slds-theme_error' : f.severity === 'warning' ? 'slds-theme_warning' : 'slds-badge_lightest')
         }));
     }
     formatDate(iso) {

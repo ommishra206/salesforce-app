@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <label>Health Channel</label>
+    <pluralLabel>Health Channels</pluralLabel>
+    <nameField>
+        <label>Channel Name</label>
+        <type>Text</type>
+    </nameField>
+    <sharingModel>ReadWrite</sharingModel>
+    <description>Admin-added "other app" destinations (Teams, PagerDuty, ServiceNow, a SIEM, webhook.site) — added from the Other Apps UI, no deploy needed. Security note: the webhook URL is stored in a plain field here for admin-UI convenience, not a Named Credential, so it's visible to anyone with field read access on this object. Production hardening would migrate this to a Named Credential via the async Metadata API.</description>
+</CustomObject>

@@ -7,7 +7,8 @@
             <div class="slds-media__body">
                 <h3 class="slds-text-heading_small">Event Routing</h3>
                 <p class="slds-text-body_small slds-text-color_weak">
-                    Which finding categories and severities reach which channel. Click an icon to toggle it for that cell.
+                    Which finding categories and severities reach which channel. Each row under a category is
+                    one severity — the toggle under a channel's own column turns that route on or off.
                 </p>
             </div>
         </div>
@@ -31,46 +32,67 @@
             <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
         </template>
 
-        <div class="slds-scrollable_x">
-            <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_fixed-layout" aria-label="Event routing matrix">
-                <thead>
-                    <tr class="slds-line-height_reset">
-                        <th scope="col" style="width: 30%"><div class="slds-truncate">Category</div></th>
-                        <th scope="col"><div class="slds-truncate slds-text-align_center">Info</div></th>
-                        <th scope="col"><div class="slds-truncate slds-text-align_center">Warning</div></th>
-                        <th scope="col"><div class="slds-truncate slds-text-align_center">Critical</div></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <template for:each={rows} for:item="row">
-                        <tr key={row.key}>
-                            <th scope="row"><div class="slds-truncate slds-text-title_bold">{row.label}</div></th>
-                            <template for:each={row.cells} for:item="cell">
-                                <td key={cell.key}>
-                                    <div class="slds-grid slds-grid_align-center slds-gutters_xx-small">
-                                        <template for:each={cell.channels} for:item="ch">
-                                            <div key={ch.key} class="slds-col slds-no-flex">
-                                                <lightning-button-icon-stateful
-                                                    icon-name={ch.icon}
-                                                    selected-icon-name={ch.selectedIcon}
-                                                    pressed={ch.pressed}
-                                                    alternative-text={ch.alt}
-                                                    title={ch.label}
-                                                    size="small"
-                                                    data-category={cell.category}
-                                                    data-severity={cell.severity}
-                                                    data-channel={ch.key}
-                                                    onclick={handleToggle}>
-                                                </lightning-button-icon-stateful>
-                                            </div>
-                                        </template>
-                                    </div>
-                                </td>
-                            </template>
+        <template for:each={groups} for:item="group">
+            <div key={group.key} class="slds-box slds-box_x-small slds-theme_shade slds-m-bottom_small">
+                <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_x-small">
+                    <h4 class="slds-text-heading_x-small">{group.label}</h4>
+                    <span class="slds-badge slds-badge_lightest">{group.enabledSummary}</span>
+                </div>
+
+                <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_fixed-layout" aria-label={group.label}>
+                    <thead>
+                        <tr class="slds-line-height_reset">
+                            <th scope="col" style="width: 28%"><div class="slds-truncate">Severity</div></th>
+                            <th scope="col"><div class="slds-truncate slds-text-align_center">Slack</div></th>
+                            <th scope="col"><div class="slds-truncate slds-text-align_center">Email</div></th>
+                            <th scope="col"><div class="slds-truncate slds-text-align_center">Notification</div></th>
                         </tr>
-                    </template>
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        <template for:each={group.rows} for:item="row">
+                            <tr key={row.key}>
+                                <th scope="row"><div class="slds-truncate">{row.severityLabel}</div></th>
+                                <td class="slds-text-align_center">
+                                    <lightning-input
+                                        type="toggle"
+                                        variant="label-hidden"
+                                        label={row.severityLabel}
+                                        checked={row.slack}
+                                        data-category={row.category}
+                                        data-severity={row.severity}
+                                        data-channel="slack"
+                                        onchange={handleToggle}>
+                                    </lightning-input>
+                                </td>
+                                <td class="slds-text-align_center">
+                                    <lightning-input
+                                        type="toggle"
+                                        variant="label-hidden"
+                                        label={row.severityLabel}
+                                        checked={row.email}
+                                        data-category={row.category}
+                                        data-severity={row.severity}
+                                        data-channel="email"
+                                        onchange={handleToggle}>
+                                    </lightning-input>
+                                </td>
+                                <td class="slds-text-align_center">
+                                    <lightning-input
+                                        type="toggle"
+                                        variant="label-hidden"
+                                        label={row.severityLabel}
+                                        checked={row.notification}
+                                        data-category={row.category}
+                                        data-severity={row.severity}
+                                        data-channel="notification"
+                                        onchange={handleToggle}>
+                                    </lightning-input>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </template>
     </div>
 </template>

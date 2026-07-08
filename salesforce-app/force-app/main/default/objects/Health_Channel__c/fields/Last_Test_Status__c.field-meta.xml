@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Last_Test_Status__c</fullName>
+    <label>Last Test Status</label>
+    <type>Text</type>
+    <length>120</length>
+    <description>Set by the Test button — the real HTTP status/response from the last synchronous test callout, or the exact platform error (e.g. unauthorized endpoint) if the domain isn't pre-authorized yet.</description>
+</CustomField>

@@ -1,0 +1,93 @@
+<template>
+    <div class="slds-box slds-box_x-small slds-m-bottom_medium">
+        <div class="slds-media slds-media_center slds-m-bottom_x-small">
+            <div class="slds-media__figure">
+                <lightning-icon icon-name="utility:apps" size="small" variant="brand"></lightning-icon>
+            </div>
+            <div class="slds-media__body">
+                <h3 class="slds-text-heading_small">Other Apps</h3>
+                <p class="slds-text-body_small slds-text-color_weak">
+                    Point any additional destination — Teams, PagerDuty, ServiceNow, a SIEM — at scan reports.
+                    No Apex change needed; the admin adds it here.
+                </p>
+            </div>
+            <div class="slds-media__figure slds-media__figure_reverse">
+                <lightning-button label={addButtonLabel} onclick={toggleForm}></lightning-button>
+            </div>
+        </div>
+
+        <template if:true={showForm}>
+            <div class="slds-box slds-theme_shade slds-m-bottom_small">
+                <div class="slds-grid slds-gutters slds-wrap">
+                    <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                        <lightning-input label="Name" value={name} onchange={handleName}></lightning-input>
+                    </div>
+                    <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12">
+                        <lightning-combobox label="Type" value={channelType} options={typeOptions} onchange={handleType}></lightning-combobox>
+                    </div>
+                    <div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12">
+                        <lightning-input label="Webhook URL" type="url" value={webhookUrl} onchange={handleUrl}
+                            placeholder="https://..."></lightning-input>
+                    </div>
+                </div>
+                <div class="slds-m-top_small">
+                    <lightning-button variant="brand" label="Save Channel" onclick={handleSave} disabled={loading}></lightning-button>
+                </div>
+                <p class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">
+                    Brand-new domain? The very first callout needs a one-time Remote Site Setting (Setup → Remote
+                    Site Settings) — Test below will tell you exactly if that's needed.
+                </p>
+            </div>
+        </template>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+        </template>
+
+        <template if:false={hasChannels}>
+            <div class="slds-text-align_center slds-p-vertical_medium slds-text-color_weak">
+                <p>No other apps connected yet. Click <b>+ Add Channel</b> to add one.</p>
+            </div>
+        </template>
+
+        <template if:true={hasChannels}>
+            <table class="slds-table slds-table_bordered slds-table_cell-buffer" aria-label="Other app channels">
+                <thead>
+                    <tr class="slds-line-height_reset">
+                        <th scope="col"><div class="slds-truncate">Name</div></th>
+                        <th scope="col"><div class="slds-truncate">Type</div></th>
+                        <th scope="col"><div class="slds-truncate">Enabled</div></th>
+                        <th scope="col"><div class="slds-truncate">Last Test</div></th>
+                        <th scope="col"><div class="slds-truncate">Actions</div></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template for:each={channels} for:item="c">
+                        <tr key={c.Id}>
+                            <td>
+                                <div class="slds-truncate" title={c.Name}>{c.Name}</div>
+                                <template if:true={c.domainNote}>
+                                    <div class="slds-text-body_small slds-text-color_weak">{c.domainNote}</div>
+                                </template>
+                            </td>
+                            <td><span class="slds-badge slds-badge_lightest">{c.Channel_Type__c}</span></td>
+                            <td>
+                                <lightning-input type="toggle" label="Enabled" variant="label-hidden"
+                                    checked={c.Enabled__c} data-id={c.Id} onchange={handleToggle}></lightning-input>
+                            </td>
+                            <td>
+                                <span class={c.statusBadgeClass}>{c.Last_Test_Status__c}</span>
+                            </td>
+                            <td>
+                                <lightning-button-group>
+                                    <lightning-button label="Test" data-id={c.Id} onclick={handleTest}></lightning-button>
+                                    <lightning-button label="Remove" variant="destructive-text" data-id={c.Id} onclick={handleDelete}></lightning-button>
+                                </lightning-button-group>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </template>
+    </div>
+</template>

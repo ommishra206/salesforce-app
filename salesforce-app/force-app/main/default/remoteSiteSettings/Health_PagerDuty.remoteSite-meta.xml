@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RemoteSiteSetting xmlns="http://soap.sforce.com/2006/04/metadata">
+    <disableProtocolSecurity>false</disableProtocolSecurity>
+    <isActive>true</isActive>
+    <url>https://events.pagerduty.com</url>
+    <description>PagerDuty Events API v2 (https://events.pagerduty.com/v2/enqueue) — pre-authorized so a PagerDuty integration key works without an extra Setup step.</description>
+</RemoteSiteSetting>

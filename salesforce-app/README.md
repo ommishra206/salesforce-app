@@ -30,19 +30,23 @@ sf org open --target-org healthdev --path lightning/app/Customer_Health
   - `HealthRoutingService` — the routing matrix (category x severity -> channels): `getMatrix`/`saveRule`/`applyPreset` over `Health_Routing_Rule__c`
   - `HealthApprovalService` — the real Tier-2 guardrail: `syncApprovals()` (one `Health_Approval__c` per Tier-2 finding, deduped) + `decide()` (Approve/Reject, with audit trail)
   - `SlackNotifier` — Queueable callout via the `Slack_Webhook` Named Credential
-  - `GenericWebhookNotifier` — the "other apps" channel: identical shape to `SlackNotifier`, but the Named Credential name comes from config (`Webhook_Credential_Name__c`) instead of being hardcoded — Teams, PagerDuty, ServiceNow, a SIEM, or webhook.site are all "create a Named Credential, put its name in config," zero new Apex
-  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` + `HealthRoutingServiceTest` + `HealthApprovalServiceTest` — 31 tests, 90% org-wide coverage
+  - `GenericWebhookNotifier` — the org-wide "other apps" channel driven by config: identical shape to `SlackNotifier`, but the Named Credential name comes from `Webhook_Credential_Name__c` instead of being hardcoded
+  - `HealthChannelService` + `CustomChannelNotifier` — **self-service** "Other Apps": `getChannels`/`saveChannel`/`deleteChannel`/`setEnabled`/`testChannel` (a synchronous callout for immediate pass/fail) over `Health_Channel__c`; `dispatchToAll()` fans a scan's JSON summary out to every enabled row's stored URL
+  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` + `HealthRoutingServiceTest` + `HealthApprovalServiceTest` + `HealthChannelServiceTest` — 36 tests, 90% org-wide coverage
 - **objects/Health_Monitor_Config__mdt/** + **customMetadata/** — this org's own settings (monitoring on/off, cadence, channel toggles incl. the generic webhook, alert email), editable natively via Setup or displayed in My Org
 - **objects/Health_Routing_Rule__c/** — a **List Custom Setting** (not CMDT — it needs live click-to-save writes, which only a Custom Setting/Custom Object supports at runtime)
 - **objects/Health_Approval__c/** — a **Custom Object** (has a lifecycle + audit trail, unlike config) holding Tier-2 findings awaiting human approval
+- **objects/Health_Channel__c/** — a **Custom Object** holding admin-added "Other Apps" destinations (`Channel_Type__c`, `Webhook_URL__c`, `Enabled__c`, `Last_Test_Status__c`). The URL is a plain field, not a Named Credential, by design — see "Other apps" below for the trade-off.
+- **remoteSiteSettings/** — `Health_Webhook_Site` (`webhook.site`) and `Health_PagerDuty` (`events.pagerduty.com`), pre-authorized so the two common demo/production destinations work with zero extra Setup steps
 - **lwc/** — built with real SLDS/Lightning base components (`slds-badge`/`slds-theme_*`,
   `lightning-button-icon-stateful`, `slds-scoped-notification`, `slds-box`/`slds-media`)
   rather than bespoke CSS, so it inherits Salesforce's own visual language, spacing
   scale, and dark-mode support instead of fighting it
   - `customerHealthConsole` — the container: a `lightning-tabset` with My Org + Portfolio
-  - `healthMyOrg` — single-tenant console (config display, manual scan, automation toggle, pending approvals, routing matrix)
-  - `healthApprovals` — the real Approve/Reject list, embedded inside My Org (not Slack — see DEMO_SALESFORCE.md Q&A for why)
-  - `healthRoutingMatrix` — the interactive category x severity grid; each cell is a real `lightning-button-icon-stateful` toggle, not a custom `<button>`
+  - `healthMyOrg` — single-tenant console (config display, manual scan, automation toggle, pending approvals, routing matrix, other apps)
+  - `healthApprovals` — the real Approve/Reject list plus a Recent Decisions history, embedded inside My Org (not Slack — see DEMO_SALESFORCE.md Q&A for why)
+  - `healthRoutingMatrix` — a category-grouped permissions grid: one card per category, one row per severity, one labeled `lightning-input type="toggle"` column per channel, and a live "N of 9 routed" summary badge per category
+  - `healthChannels` — the "Other Apps" list + add form: Save/Test/Enable/Remove against `Health_Channel__c`
   - `healthAdmin` — the Portfolio view (unchanged): cross-customer comparison for internal ops
 - **flexipages / tabs / applications** — the Customer Health Lightning app
 - **permissionsets/** — `Customer_Health_Admin`
@@ -74,17 +78,23 @@ List Custom Setting, not CMDT — see the note above on why). Presets: `sensible
 `security-first`, `minimal` (`HealthRoutingService.applyPreset(name)`).
 
 ## Other apps (Teams, PagerDuty, ServiceNow, a SIEM, webhook.site)
-Every one of these accepts a plain JSON POST — so there's one generic channel instead
-of bespoke code per vendor:
-1. Setup → Named Credentials → create one pointing at that app's webhook/ingest URL
-   (Teams incoming webhook, PagerDuty Events API, a SIEM endpoint, or a free
-   [webhook.site](https://webhook.site) URL to demo with).
-2. Setup → Custom Metadata Types → Health Monitor Config → Manage Records → Edit
-   `Default_Config`: set **Webhook Named Credential** to that credential's API name,
-   check **Webhook Enabled**.
-3. Click **Run Scan Now** in My Org (or wait for the scheduled run) — the JSON summary
-   (`eventType`, `orgName`, `score`, `grade`, `status`, finding counts) lands there.
-No Apex change for a new destination — only a new Named Credential + one config edit.
+Self-service, from the **Other Apps** section in My Org — no Setup trip, no Apex, no deploy:
+1. Click **+ Add Channel**, give it a name/type, paste the destination's webhook URL, Save.
+2. Click **Test** — this fires a real synchronous callout and shows the actual result
+   (`OK (200) ...` or the exact platform error) via `Last_Test_Status__c`.
+3. Every enabled channel gets every future scan's JSON summary automatically.
+
+**The one honest platform limit:** Apex cannot call out to a domain that isn't
+pre-authorized via a Remote Site Setting or Named Credential — a hard Salesforce
+security boundary against arbitrary-URL exfiltration, not a design gap. `webhook.site`
+and PagerDuty's API domain ship pre-authorized in `remoteSiteSettings/` for zero-setup
+demos. A genuinely new domain (a customer's own Teams tenant, their ServiceNow
+instance) needs exactly one admin step — Setup → Remote Site Settings → New — and
+Test will say so explicitly if it's missing, instead of failing silently. Creating that
+Remote Site Setting *programmatically* at runtime is possible via the async Metadata
+API, but that's meaningfully more complexity for one Setup click saved.
+
+For an org-wide channel driven by config instead of a per-row admin UI, `Webhook_Credential_Name__c` + `GenericWebhookNotifier` (Custom Metadata + a real Named Credential) is still available — see `HealthAlertDispatcher`.
 
 ## Finish setup + demo
 See [`../DEMO_SALESFORCE.md`](../DEMO_SALESFORCE.md) for email/Slack config, the
