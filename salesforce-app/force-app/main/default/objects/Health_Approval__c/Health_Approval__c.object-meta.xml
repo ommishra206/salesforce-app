@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <label>Health Approval</label>
+    <pluralLabel>Health Approvals</pluralLabel>
+    <nameField>
+        <label>Approval Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>APR-{0000}</displayFormat>
+    </nameField>
+    <sharingModel>ReadWrite</sharingModel>
+    <description>Tier-2 findings awaiting human approval before any action is taken. Created automatically when a scan (manual or scheduled) surfaces a reversible-but-consequential finding. This is the real guardrail: nothing here executes on its own.</description>
+</CustomObject>

@@ -29,12 +29,16 @@ public with sharing class HealthMonitoringAdmin {
         return getConfig();
     }
 
-    /** Runs one scan using this org's configured (or demo mock) profile — the manual override. */
+    /** Runs one scan using this org's configured (or demo mock) profile — the manual
+     *  override. Also syncs Tier-2 findings into the Pending Approvals queue, same as
+     *  the automated run, so a manual click is enough to see a real approval appear. */
     @AuraEnabled
     public static HealthScanService.Report scanMyOrg() {
         Health_Monitor_Config__mdt cfg = getConfig();
         String profile = (cfg != null && String.isNotBlank(cfg.Mock_Profile__c)) ? cfg.Mock_Profile__c : 'RedAlert';
-        return HealthScanService.scan(profile);
+        HealthScanService.Report rpt = HealthScanService.scan(profile);
+        HealthApprovalService.syncApprovals(rpt.findings, profile);
+        return rpt;
     }
 
     @AuraEnabled(cacheable=true)

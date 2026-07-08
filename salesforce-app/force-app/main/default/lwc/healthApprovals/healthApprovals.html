@@ -1,0 +1,46 @@
+<template>
+    <div class="approvals-shell">
+        <div class="approvals-head">
+            <h3>Pending Approvals <span if:true={hasApprovals} class="count">{count}</span></h3>
+            <p>Tier 2 — reversible, but needs a human. Nothing here executes on its own; approving or rejecting is recorded with your name and the time.</p>
+        </div>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+        </template>
+
+        <template if:false={hasApprovals}>
+            <div class="empty">No findings currently need approval.</div>
+        </template>
+
+        <template for:each={approvals} for:item="a">
+            <article key={a.Id} class="approval-card">
+                <div class="approval-top">
+                    <span class={a.sevClass}>{a.Severity__c}</span>
+                    <strong class="title">{a.Finding_Title__c}</strong>
+                    <span class="category">{a.Category__c}</span>
+                </div>
+                <p class="desc">{a.Finding_Description__c}</p>
+                <p class="action">&rarr; {a.Suggested_Action__c}</p>
+                <div class="approval-actions">
+                    <lightning-button
+                        variant="brand"
+                        label="Approve"
+                        data-id={a.Id}
+                        data-status="Approved"
+                        onclick={handleDecide}
+                        disabled={loading}>
+                    </lightning-button>
+                    <lightning-button
+                        variant="destructive-text"
+                        label="Reject"
+                        data-id={a.Id}
+                        data-status="Rejected"
+                        onclick={handleDecide}
+                        disabled={loading}>
+                    </lightning-button>
+                </div>
+            </article>
+        </template>
+    </div>
+</template>

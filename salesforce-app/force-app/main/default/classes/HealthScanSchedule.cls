@@ -14,6 +14,7 @@ public with sharing class HealthScanSchedule implements Schedulable {
         }
         String profile = (cfg != null && String.isNotBlank(cfg.Mock_Profile__c)) ? cfg.Mock_Profile__c : 'RedAlert';
         HealthScanService.Report rpt = HealthScanService.scan(profile);
+        HealthApprovalService.syncApprovals(rpt.findings, profile);
         HealthAlertDispatcher.dispatchWithConfig(rpt, cfg);
     }
 }

@@ -1,0 +1,86 @@
+@IsTest
+private class HealthApprovalServiceTest {
+
+    @IsTest static void syncCreatesOnePendingApprovalPerTierTwoFinding() {
+        HealthScanService.Report r = HealthScanService.scan('RedAlert');
+        Integer tier2Count = 0;
+        for (HealthScanService.Finding f : r.findings) {
+            if (f.tier == 2) tier2Count++;
+        }
+
+        Test.startTest();
+        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        Test.stopTest();
+
+        List<Health_Approval__c> pending = HealthApprovalService.getPendingApprovals();
+        System.assertEquals(tier2Count, pending.size(), 'one approval per tier-2 finding');
+        for (Health_Approval__c a : pending) {
+            System.assertEquals('Pending', a.Status__c);
+            System.assertEquals('RedAlert', a.Org_Persona__c);
+        }
+    }
+
+    @IsTest static void syncIsIdempotentAcrossRepeatedScans() {
+        HealthScanService.Report r = HealthScanService.scan('RedAlert');
+
+        Test.startTest();
+        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        HealthApprovalService.syncApprovals(r.findings, 'RedAlert'); // simulate a second scheduled run
+        Test.stopTest();
+
+        Integer tier2Count = 0;
+        for (HealthScanService.Finding f : r.findings) {
+            if (f.tier == 2) tier2Count++;
+        }
+        System.assertEquals(tier2Count, HealthApprovalService.getPendingApprovals().size(),
+            'a repeat scan must not create duplicate approvals for the same finding');
+    }
+
+    @IsTest static void approveRemovesItFromPending() {
+        HealthScanService.Report r = HealthScanService.scan('RedAlert');
+        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        List<Health_Approval__c> before = HealthApprovalService.getPendingApprovals();
+        System.assert(!before.isEmpty(), 'RedAlert has tier-2 findings to approve');
+
+        Test.startTest();
+        HealthApprovalService.decide(before[0].Id, 'Approved');
+        Test.stopTest();
+
+        List<Health_Approval__c> after = HealthApprovalService.getPendingApprovals();
+        System.assertEquals(before.size() - 1, after.size());
+
+        Health_Approval__c decided = [SELECT Status__c, Decided_By__c, Decided_Date__c FROM Health_Approval__c WHERE Id = :before[0].Id];
+        System.assertEquals('Approved', decided.Status__c);
+        System.assertNotEquals(null, decided.Decided_By__c);
+        System.assertNotEquals(null, decided.Decided_Date__c);
+    }
+
+    @IsTest static void rejectAlsoRemovesItFromPending() {
+        HealthScanService.Report r = HealthScanService.scan('RedAlert');
+        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        List<Health_Approval__c> before = HealthApprovalService.getPendingApprovals();
+
+        Test.startTest();
+        HealthApprovalService.decide(before[0].Id, 'Rejected');
+        Test.stopTest();
+
+        Health_Approval__c decided = [SELECT Status__c FROM Health_Approval__c WHERE Id = :before[0].Id];
+        System.assertEquals('Rejected', decided.Status__c);
+    }
+
+    @IsTest static void greenfieldHasNoTierTwoFindingsToApprove() {
+        HealthScanService.Report r = HealthScanService.scan('GreenField');
+        Test.startTest();
+        HealthApprovalService.syncApprovals(r.findings, 'GreenField');
+        Test.stopTest();
+        System.assertEquals(0, HealthApprovalService.getPendingApprovals().size());
+    }
+
+    @IsTest static void scanMyOrgPopulatesApprovals() {
+        Test.startTest();
+        HealthMonitoringAdmin.scanMyOrg();
+        Test.stopTest();
+        System.assert(!HealthApprovalService.getPendingApprovals().isEmpty(),
+            'manual Run Scan Now should surface tier-2 findings for Default_Config (RedAlert)');
+    }
+}

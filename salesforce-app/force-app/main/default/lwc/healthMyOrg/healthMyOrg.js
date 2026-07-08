@@ -41,11 +41,17 @@ export default class HealthMyOrg extends LightningElement {
         try {
             this.report = await scanMyOrg();
             this.toast('Scan complete', `${this.report.orgName}: ${this.report.score}/100 (${this.report.grade})`, 'success');
+            this.refreshApprovals();
         } catch (e) {
             this.toast('Scan failed', this.err(e), 'error');
         } finally {
             this.loading = false;
         }
+    }
+
+    refreshApprovals() {
+        const cmp = this.refs.approvalsCmp;
+        if (cmp) cmp.refresh();
     }
 
     async handleEnable() {

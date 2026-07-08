@@ -28,13 +28,16 @@ sf org open --target-org healthdev --path lightning/app/Customer_Health
   - `HealthAlertDispatcher` — Custom Notification + Email + Slack, config-gated per channel; email digest itemizes only findings the routing matrix routes there
   - `HealthScanSchedule` — the real automation; re-reads `Health_Monitor_Config__mdt` on every run
   - `HealthRoutingService` — the routing matrix (category x severity -> channels): `getMatrix`/`saveRule`/`applyPreset` over `Health_Routing_Rule__c`
+  - `HealthApprovalService` — the real Tier-2 guardrail: `syncApprovals()` (one `Health_Approval__c` per Tier-2 finding, deduped) + `decide()` (Approve/Reject, with audit trail)
   - `SlackNotifier` — Queueable callout via the `Slack_Webhook` Named Credential
-  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` + `HealthRoutingServiceTest` — 22 tests, 92% org-wide coverage
+  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` + `HealthRoutingServiceTest` + `HealthApprovalServiceTest` — 28 tests, 93% org-wide coverage
 - **objects/Health_Monitor_Config__mdt/** + **customMetadata/** — this org's own settings (monitoring on/off, cadence, channel toggles, alert email), editable natively via Setup or displayed in My Org
 - **objects/Health_Routing_Rule__c/** — a **List Custom Setting** (not CMDT — it needs live click-to-save writes, which only a Custom Setting/Custom Object supports at runtime)
+- **objects/Health_Approval__c/** — a **Custom Object** (has a lifecycle + audit trail, unlike config) holding Tier-2 findings awaiting human approval
 - **lwc/**
   - `customerHealthConsole` — the container: a `lightning-tabset` with My Org + Portfolio
-  - `healthMyOrg` — single-tenant console (config display, manual scan, automation toggle, routing matrix)
+  - `healthMyOrg` — single-tenant console (config display, manual scan, automation toggle, pending approvals, routing matrix)
+  - `healthApprovals` — the real Approve/Reject list, embedded inside My Org (not Slack — see DEMO_SALESFORCE.md Q&A for why)
   - `healthRoutingMatrix` — the interactive category x severity grid, embedded inside My Org
   - `healthAdmin` — the Portfolio view (unchanged): cross-customer comparison for internal ops
 - **flexipages / tabs / applications** — the Customer Health Lightning app
