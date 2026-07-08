@@ -1,0 +1,85 @@
+<template>
+    <lightning-card title="Customer Health Agent" icon-name="custom:custom63">
+        <div slot="actions">
+            <lightning-button label="Re-run scan" onclick={handleRescan} disabled={loading}></lightning-button>
+            <lightning-button variant="brand" label="Push findings now" onclick={handleSend} disabled={loading} class="slds-m-left_x-small"></lightning-button>
+        </div>
+
+        <div class="slds-p-horizontal_medium">
+            <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">
+                Headless monitoring loop. Configure once — it scans on your cadence and pushes findings to Slack, email, and in-app notifications. This console is the optional audit/approval surface.
+            </p>
+
+            <lightning-combobox
+                name="persona"
+                label="Monitored org"
+                value={selected}
+                options={personaOptions}
+                onchange={handlePersona}
+                class="slds-m-bottom_medium">
+            </lightning-combobox>
+
+            <template if:true={loading}>
+                <lightning-spinner alternative-text="Scanning" size="small"></lightning-spinner>
+            </template>
+
+            <template if:true={report}>
+                <!-- score header -->
+                <div class="score-row">
+                    <div class="score-block">
+                        <span class="score-num">{report.score}</span><span class="score-den">/100</span>
+                    </div>
+                    <div class={gradeClass}>{report.grade}</div>
+                    <div class={statusClass}>{report.status}</div>
+                    <div class="counts">
+                        <span class="c-crit">{report.criticalCount} critical</span>
+                        <span class="c-warn">{report.warningCount} warning</span>
+                        <span class="c-info">{report.infoCount} info</span>
+                    </div>
+                </div>
+                <p class="slds-text-title slds-m-vertical_small">{report.orgName}</p>
+
+                <!-- delivery channels -->
+                <div class="channels">
+                    <template for:each={decoratedChannels} for:item="c">
+                        <button key={c.id} data-id={c.id} class={c.cssClass} onclick={toggleChannel}>
+                            <lightning-icon icon-name={c.iconName} size="xx-small"></lightning-icon>
+                            <span class="chan-label">{c.label}</span>
+                            <span class="chan-tag">{c.tag}</span>
+                        </button>
+                    </template>
+                </div>
+
+                <!-- findings -->
+                <template if:true={hasFindings}>
+                    <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-m-top_small">
+                        <thead>
+                            <tr class="slds-line-height_reset">
+                                <th>Finding</th><th>Severity</th><th>Category</th><th>Confidence</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={decoratedFindings} for:item="f">
+                                <tr key={f.key}>
+                                    <td>
+                                        <div class="f-title">{f.title}</div>
+                                        <div class="f-desc">{f.description}</div>
+                                        <div class="f-action">&rarr; {f.suggestedAction}</div>
+                                    </td>
+                                    <td><span class={f.sevClass}>{f.severity}</span></td>
+                                    <td>{f.category}</td>
+                                    <td>{f.confPct}</td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </template>
+                <template if:false={hasFindings}>
+                    <div class="slds-text-align_center slds-p-vertical_large slds-text-color_success">
+                        ✓ No findings — this org is within policy.
+                    </div>
+                </template>
+            </template>
+        </div>
+    </lightning-card>
+</template>

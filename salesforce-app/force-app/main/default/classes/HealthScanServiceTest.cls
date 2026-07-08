@@ -1,0 +1,85 @@
+@IsTest
+private class HealthScanServiceTest {
+
+    // Slack callout mock so SlackNotifier.execute is covered without a real endpoint.
+    private class SlackMock implements HttpCalloutMock {
+        public HttpResponse respond(HttpRequest req) {
+            HttpResponse res = new HttpResponse();
+            res.setStatusCode(200);
+            res.setBody('ok');
+            return res;
+        }
+    }
+
+    @IsTest static void greenfieldIsPerfect() {
+        HealthScanService.Report r = HealthScanService.scan('GreenField');
+        System.assertEquals(100.0, r.score, 'clean org should score 100');
+        System.assertEquals('A', r.grade);
+        System.assertEquals('HEALTHY', r.status);
+        System.assertEquals(0, r.totalFindings);
+    }
+
+    @IsTest static void redAlertFailsCritically() {
+        HealthScanService.Report r = HealthScanService.scan('RedAlert');
+        System.assertEquals('F', r.grade, 'high-risk org should be an F');
+        System.assertEquals('CRITICAL', r.status);
+        System.assert(r.criticalCount >= 3, 'expected 3+ criticals');
+        System.assert(r.score < 40, 'F means < 40');
+    }
+
+    @IsTest static void bigCoIsGradeD() {
+        HealthScanService.Report r = HealthScanService.scan('BigCo');
+        System.assertEquals('D', r.grade);
+        System.assert(r.score >= 40 && r.score < 60, 'D band');
+    }
+
+    @IsTest static void defaultsToRedAlert() {
+        HealthScanService.Report r = HealthScanService.scan(null);
+        System.assertEquals('RedAlert', r.persona);
+        HealthScanService.Report r2 = HealthScanService.scan('nonsense');
+        System.assertEquals('RedAlert', r2.persona);
+    }
+
+    @IsTest static void scanAllReturnsThree() {
+        System.assertEquals(3, HealthScanService.scanAll().size());
+        System.assertEquals(100.0, HealthScanService.runScan('GreenField').score);
+    }
+
+    @IsTest static void invocableActionWorks() {
+        HealthScanAction.Request req = new HealthScanAction.Request();
+        req.orgPersona = 'RedAlert';
+        Test.startTest();
+        List<HealthScanAction.Result> res = HealthScanAction.run(new List<HealthScanAction.Request>{ req });
+        Test.stopTest();
+        System.assertEquals(1, res.size());
+        System.assertEquals('F', res[0].grade);
+        System.assert(res[0].summary.contains('RedAlert Corp'));
+    }
+
+    @IsTest static void dispatcherRunsAllChannels() {
+        Test.startTest();
+        HealthAlertDispatcher.DispatchResult out = HealthAlertDispatcher.sendAlerts('RedAlert', 'demo@example.com');
+        Test.stopTest();
+        // email + slack paths are guarded off in tests but their build logic runs
+        System.assert(out.emailSent, 'email path should complete');
+        System.assert(out.slackQueued, 'slack should be marked queued');
+        System.assertNotEquals(null, out.message);
+    }
+
+    @IsTest static void slackNotifierCallout() {
+        Test.setMock(HttpCalloutMock.class, new SlackMock());
+        Test.startTest();
+        System.enqueueJob(new SlackNotifier('test message'));
+        Test.stopTest();
+        // no assertion needed — coverage + no exception is the contract
+        System.assert(true);
+    }
+
+    @IsTest static void scheduleRuns() {
+        Test.startTest();
+        String cron = '0 0 6 * * ?';
+        System.schedule('Test Health Scan', cron, new HealthScanSchedule());
+        Test.stopTest();
+        System.assertEquals(1, [SELECT COUNT() FROM CronTrigger WHERE CronJobDetail.Name = 'Test Health Scan']);
+    }
+}

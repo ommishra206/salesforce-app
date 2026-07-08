@@ -16,3 +16,11 @@ venv/
 data/*.jsonl
 ui/out/live-demo-events.jsonl
 ui/tmp/
+
+# Salesforce CLI local state
+.sf/
+.sfdx/
+**/.sf/
+**/.sfdx/
+salesforce-app/.sf/
+salesforce-app/.sfdx/
