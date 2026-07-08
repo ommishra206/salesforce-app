@@ -35,6 +35,10 @@
         <apexClass>HealthApprovalService</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>GenericWebhookNotifier</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <objectPermissions>
         <object>Health_Approval__c</object>
         <allowCreate>true</allowCreate>

@@ -12,9 +12,9 @@ const CATEGORIES = [
 ];
 const SEVERITIES = ['info', 'warning', 'critical'];
 const CHANNELS = [
-    { key: 'slack', label: 'S' },
-    { key: 'email', label: 'E' },
-    { key: 'notification', label: 'N' }
+    { key: 'slack', label: 'Slack', icon: 'utility:chat' },
+    { key: 'email', label: 'Email', icon: 'utility:email' },
+    { key: 'notification', label: 'Notification', icon: 'utility:notification' }
 ];
 const PRESETS = [
     { label: 'Sensible defaults', value: 'sensible' },
@@ -65,8 +65,10 @@ export default class HealthRoutingMatrix extends LightningElement {
                     channels: CHANNELS.map((ch) => ({
                         key: ch.key,
                         label: ch.label,
-                        on: !!c[ch.key],
-                        cssClass: 'toggle ' + (c[ch.key] ? 'toggle-on' : 'toggle-off')
+                        icon: ch.icon,
+                        selectedIcon: ch.icon,
+                        pressed: !!c[ch.key],
+                        alt: `${ch.label} — ${cat.label} / ${sev}${c[ch.key] ? ' (on)' : ' (off)'}`
                     }))
                 };
             })
@@ -75,16 +77,11 @@ export default class HealthRoutingMatrix extends LightningElement {
 
     async handleToggle(event) {
         const { category, severity, channel } = event.currentTarget.dataset;
-        // flip locally first (optimistic), then persist the full triple for that cell
         const row = this.rows.find((r) => r.key === category);
         const cell = row.cells.find((c) => c.severity === severity);
-        const next = { slack: false, email: false, notification: false };
-        cell.channels.forEach((ch) => { next[ch.key] = ch.key === channel ? !ch.on : ch.on; });
-        cell.channels = cell.channels.map((ch) => ({
-            ...ch,
-            on: next[ch.key],
-            cssClass: 'toggle ' + (next[ch.key] ? 'toggle-on' : 'toggle-off')
-        }));
+        const next = {};
+        cell.channels.forEach((ch) => { next[ch.key] = ch.key === channel ? !ch.pressed : ch.pressed; });
+        cell.channels = cell.channels.map((ch) => ({ ...ch, pressed: next[ch.key] }));
         this.rows = [...this.rows];
 
         try {

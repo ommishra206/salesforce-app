@@ -1,70 +1,128 @@
 <template>
-    <div class="myorg-shell">
-        <div class="scope-banner">
-            This is the single-tenant view — what an individual customer's own admin sees once this
-            package is installed in <strong>their</strong> org. No other customer's data is visible here.
+    <div class="slds-p-around_small">
+
+        <!-- Scope banner — real SLDS scoped notification, not custom CSS -->
+        <div class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-bottom_medium" role="status">
+            <div class="slds-media__figure">
+                <lightning-icon icon-name="utility:info" size="x-small" variant="inverse"></lightning-icon>
+            </div>
+            <div class="slds-media__body">
+                <p class="slds-text-body_small">
+                    Single-tenant view — what this customer's own admin sees once this package is installed in
+                    <strong>their</strong> org. No other customer's data is visible here.
+                </p>
+            </div>
         </div>
 
         <template if:true={loading}>
             <lightning-spinner alternative-text="Working" size="small"></lightning-spinner>
         </template>
 
-        <div class="status-row">
-            <span class="status ok">{monitoringLabel}</span>
-            <span class={automationBadgeClass}>{automationLabel}</span>
-        </div>
-
-        <div class="channels">
-            <template for:each={channelChips} for:item="c">
-                <span key={c.id} class={c.cssClass}>{c.label}</span>
-            </template>
-        </div>
-
-        <div class="config-note">
-            Configured via Setup &gt; Custom Metadata Types &gt; Health Monitor Config &gt; Manage Records.
-            No custom edit screen needed — Salesforce's own settings UI already does this.
-        </div>
-
-        <div class="actions">
-            <lightning-button label="Run Scan Now (manual)" onclick={handleScanNow} disabled={loading}></lightning-button>
-            <template if:false={automationActive}>
-                <lightning-button variant="brand" label="Enable Automated Monitoring" onclick={handleEnable} disabled={loading}></lightning-button>
-            </template>
-            <template if:true={automationActive}>
-                <lightning-button variant="destructive-text" label="Disable Automation" onclick={handleDisable} disabled={loading}></lightning-button>
-            </template>
-        </div>
-
-        <template if:true={report}>
-            <div class="score-row">
-                <div class="score-block">
-                    <span class="score-num">{report.score}</span><span class="score-den">/100</span>
+        <!-- Status + automation -->
+        <div class="slds-box slds-box_x-small slds-m-bottom_medium">
+            <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-gutters_x-small">
+                <div class="slds-col slds-p-vertical_xx-small">
+                    <span class={monitoringBadgeClass}>{monitoringLabel}</span>
                 </div>
-                <div class={gradeClass}>{report.grade}</div>
-                <p class="orgname">{report.orgName}</p>
+                <div class="slds-col slds-p-vertical_xx-small">
+                    <span class={automationBadgeClass}>{automationLabel}</span>
+                </div>
             </div>
 
-            <template if:true={hasFindings}>
-                <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-m-top_small">
-                    <thead>
-                        <tr class="slds-line-height_reset">
-                            <th>Finding</th><th>Severity</th><th>Category</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <template for:each={decoratedFindings} for:item="f">
-                            <tr key={f.key}>
-                                <td>
-                                    <div class="f-title">{f.title}</div>
-                                    <div class="f-desc">{f.description}</div>
-                                </td>
-                                <td><span class={f.sevClass}>{f.severity}</span></td>
-                                <td>{f.category}</td>
+            <div class="slds-grid slds-wrap slds-gutters_x-small slds-m-top_small" aria-label="Delivery channels">
+                <template for:each={channels} for:item="c">
+                    <div key={c.id} class="slds-col slds-p-vertical_xx-small">
+                        <span class={c.badgeClass}>
+                            <lightning-icon icon-name={c.icon} size="xx-small" variant="inverse" class="slds-m-right_xx-small"></lightning-icon>{c.label}
+                        </span>
+                    </div>
+                </template>
+            </div>
+
+            <p class="slds-text-body_small slds-text-color_weak slds-m-top_small">
+                Configured via Setup &gt; Custom Metadata Types &gt; Health Monitor Config &gt; Manage Records.
+                No custom edit screen needed — Salesforce's own settings UI already does this.
+                Want a Microsoft Teams, PagerDuty, ServiceNow, or SIEM alert instead of (or alongside) Slack?
+                Create a Named Credential pointing at that app's webhook, put its name in
+                <strong>Webhook Named Credential</strong>, and turn on <strong>Webhook Enabled</strong> — no code change.
+            </p>
+
+            <div class="slds-grid slds-gutters_x-small slds-m-top_small">
+                <div class="slds-col slds-no-flex">
+                    <lightning-button
+                        label="Run Scan Now"
+                        icon-name="utility:refresh"
+                        onclick={handleScanNow}
+                        disabled={loading}>
+                    </lightning-button>
+                </div>
+                <div class="slds-col slds-no-flex">
+                    <template if:false={automationActive}>
+                        <lightning-button
+                            variant="brand"
+                            label="Enable Automated Monitoring"
+                            icon-name="utility:clock"
+                            onclick={handleEnable}
+                            disabled={loading}>
+                        </lightning-button>
+                    </template>
+                    <template if:true={automationActive}>
+                        <lightning-button
+                            variant="destructive-text"
+                            label="Disable Automation"
+                            icon-name="utility:pause"
+                            onclick={handleDisable}
+                            disabled={loading}>
+                        </lightning-button>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Latest scan -->
+        <template if:true={report}>
+            <div class="slds-box slds-box_x-small slds-m-bottom_medium">
+                <div class="slds-media slds-media_center slds-m-bottom_small">
+                    <div class="slds-media__figure">
+                        <span class="slds-text-heading_large">{report.score}</span>
+                        <span class="slds-text-body_small slds-text-color_weak">/100</span>
+                    </div>
+                    <div class="slds-media__body">
+                        <span class={gradeBadgeClass}>{report.grade}</span>
+                        <p class="slds-text-heading_small slds-m-top_xx-small">{report.orgName}</p>
+                    </div>
+                </div>
+
+                <template if:true={hasFindings}>
+                    <table class="slds-table slds-table_bordered slds-table_cell-buffer" aria-label="Findings from the latest scan">
+                        <thead>
+                            <tr class="slds-line-height_reset">
+                                <th scope="col"><div class="slds-truncate">Finding</div></th>
+                                <th scope="col"><div class="slds-truncate">Severity</div></th>
+                                <th scope="col"><div class="slds-truncate">Category</div></th>
                             </tr>
-                        </template>
-                    </tbody>
-                </table>
-            </template>
+                        </thead>
+                        <tbody>
+                            <template for:each={decoratedFindings} for:item="f">
+                                <tr key={f.key}>
+                                    <td>
+                                        <div class="slds-truncate slds-text-title_bold" title={f.title}>{f.title}</div>
+                                        <div class="slds-truncate slds-text-body_small slds-text-color_weak" title={f.description}>{f.description}</div>
+                                    </td>
+                                    <td><span class={f.sevBadgeClass}>{f.severity}</span></td>
+                                    <td><div class="slds-truncate">{f.category}</div></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </template>
+                <template if:false={hasFindings}>
+                    <div class="slds-text-align_center slds-p-vertical_medium slds-text-color_success">
+                        <lightning-icon icon-name="utility:success" size="small" variant="success"></lightning-icon>
+                        <p class="slds-m-top_x-small">No findings — this org is within policy.</p>
+                    </div>
+                </template>
+            </div>
         </template>
 
         <c-health-approvals lwc:ref="approvalsCmp"></c-health-approvals>

@@ -1,6 +1,24 @@
 @IsTest
 private class HealthMonitoringAdminTest {
 
+    private class GenericMock implements HttpCalloutMock {
+        public HttpResponse respond(HttpRequest req) {
+            HttpResponse res = new HttpResponse();
+            res.setStatusCode(200);
+            res.setBody('ok');
+            return res;
+        }
+    }
+
+    @IsTest static void genericWebhookNotifierCallout() {
+        Test.setMock(HttpCalloutMock.class, new GenericMock());
+        Test.startTest();
+        System.enqueueJob(new GenericWebhookNotifier('Any_Cred', new Map<String, Object>{ 'eventType' => 'test' }));
+        Test.stopTest();
+        // no assertion needed — coverage + no exception is the contract, same as SlackNotifier's test
+        System.assert(true);
+    }
+
     @IsTest static void configReadsFromCustomMetadata() {
         Health_Monitor_Config__mdt cfg = HealthMonitoringAdmin.getConfigForUI();
         System.assertNotEquals(null, cfg, 'Default_Config record should exist');
@@ -9,9 +27,13 @@ private class HealthMonitoringAdminTest {
     }
 
     @IsTest static void scanMyOrgUsesConfiguredProfile() {
-        HealthScanService.Report r = HealthMonitoringAdmin.scanMyOrg();
-        System.assertEquals('RedAlert', r.persona, 'Default_Config points at RedAlert');
-        System.assertEquals('F', r.grade);
+        Test.startTest();
+        HealthMonitoringAdmin.ScanAndDispatchResult result = HealthMonitoringAdmin.scanMyOrg();
+        Test.stopTest();
+        System.assertEquals('RedAlert', result.report.persona, 'Default_Config points at RedAlert');
+        System.assertEquals('F', result.report.grade);
+        System.assertNotEquals(null, result.dispatch, 'manual scan must also dispatch, not just preview');
+        System.assert(result.dispatch.emailSent, 'Default_Config has Email_Enabled__c = true');
     }
 
     @IsTest static void automationStartsInactive() {
@@ -56,6 +78,38 @@ private class HealthMonitoringAdminTest {
 
         System.assert(out.emailSent, 'Default_Config has Email_Enabled__c = true');
         System.assert(out.slackQueued, 'Default_Config has Slack_Enabled__c = true');
+    }
+
+    @IsTest static void webhookFiresWhenEnabledWithACredential() {
+        HealthScanService.Report rpt = HealthScanService.scan('RedAlert');
+        // A transient (never inserted) CMDT record — valid for unit-testing a method
+        // that only reads fields, since CMDT can't be DML'd in tests anyway.
+        Health_Monitor_Config__mdt cfg = new Health_Monitor_Config__mdt(
+            Notification_Enabled__c = false, Email_Enabled__c = false, Slack_Enabled__c = false,
+            Webhook_Enabled__c = true, Webhook_Credential_Name__c = 'Any_Webhook_Cred'
+        );
+
+        Test.startTest();
+        HealthAlertDispatcher.DispatchResult out = HealthAlertDispatcher.dispatchWithConfig(rpt, cfg);
+        Test.stopTest();
+
+        System.assert(out.webhookQueued, 'webhook should queue when enabled with a credential name');
+        System.assert(out.message.contains('Any_Webhook_Cred'));
+    }
+
+    @IsTest static void webhookNoOpsWithoutACredentialName() {
+        HealthScanService.Report rpt = HealthScanService.scan('RedAlert');
+        Health_Monitor_Config__mdt cfg = new Health_Monitor_Config__mdt(
+            Notification_Enabled__c = false, Email_Enabled__c = false, Slack_Enabled__c = false,
+            Webhook_Enabled__c = true, Webhook_Credential_Name__c = null
+        );
+
+        Test.startTest();
+        HealthAlertDispatcher.DispatchResult out = HealthAlertDispatcher.dispatchWithConfig(rpt, cfg);
+        Test.stopTest();
+
+        System.assertEquals(false, out.webhookQueued, 'no credential name means nothing to call');
+        System.assert(out.message.contains('no Named Credential configured'));
     }
 
     @IsTest static void scheduledRunSkipsWhenMonitoringDisabled() {

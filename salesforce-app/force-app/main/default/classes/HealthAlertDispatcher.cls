@@ -10,6 +10,7 @@ public with sharing class HealthAlertDispatcher {
         @AuraEnabled public Boolean notificationSent = false;
         @AuraEnabled public Boolean emailSent = false;
         @AuraEnabled public Boolean slackQueued = false;
+        @AuraEnabled public Boolean webhookQueued = false;
         @AuraEnabled public String message;
     }
 
@@ -27,21 +28,27 @@ public with sharing class HealthAlertDispatcher {
      *  example customer is selected — there's no single "this org's" routing matrix
      *  that could apply across multiple simulated customers. */
     public static DispatchResult dispatch(HealthScanService.Report rpt, String emailTo) {
-        return doDispatch(rpt, emailTo, true, true, true, false);
+        return doDispatch(rpt, emailTo, true, true, true, false, false, null);
     }
 
     /** The automated entry point — gated by this org's own Health_Monitor_Config__mdt
      *  AND the Health_Routing_Rule__c matrix. Only attempts the channels the admin
      *  turned on globally, only mails the configured address, and each channel's
-     *  digest only itemizes findings whose (category, severity) routes there. */
+     *  digest only itemizes findings whose (category, severity) routes there. The
+     *  webhook channel is the "other apps" story: point Webhook_Credential_Name__c
+     *  at ANY Named Credential — Teams, PagerDuty, ServiceNow, a SIEM, webhook.site —
+     *  and it fires the same JSON payload, no new Apex per destination. */
     public static DispatchResult dispatchWithConfig(HealthScanService.Report rpt, Health_Monitor_Config__mdt cfg) {
         if (cfg == null) {
-            return doDispatch(rpt, null, true, true, true, false);
+            return doDispatch(rpt, null, true, true, true, false, false, null);
         }
-        return doDispatch(rpt, cfg.Alert_Email__c, cfg.Notification_Enabled__c, cfg.Email_Enabled__c, cfg.Slack_Enabled__c, true);
+        return doDispatch(
+            rpt, cfg.Alert_Email__c, cfg.Notification_Enabled__c, cfg.Email_Enabled__c, cfg.Slack_Enabled__c,
+            true, cfg.Webhook_Enabled__c, cfg.Webhook_Credential_Name__c
+        );
     }
 
-    static DispatchResult doDispatch(HealthScanService.Report rpt, String emailTo, Boolean notifOn, Boolean emailOn, Boolean slackOn, Boolean useRoutingMatrix) {
+    static DispatchResult doDispatch(HealthScanService.Report rpt, String emailTo, Boolean notifOn, Boolean emailOn, Boolean slackOn, Boolean useRoutingMatrix, Boolean webhookOn, String webhookCredentialName) {
         DispatchResult out = new DispatchResult();
         List<String> notes = new List<String>();
         List<HealthScanService.Finding> emailFindings = prioritized(
@@ -109,8 +116,37 @@ public with sharing class HealthAlertDispatcher {
             notes.add('slack skipped (disabled in config)');
         }
 
+        // 4) Generic webhook — "other apps" (Teams, PagerDuty, ServiceNow, a SIEM, etc.)
+        if (webhookOn == true && String.isNotBlank(webhookCredentialName)) {
+            try {
+                if (!Test.isRunningTest()) {
+                    System.enqueueJob(new GenericWebhookNotifier(webhookCredentialName, webhookPayload(rpt)));
+                }
+                out.webhookQueued = true;
+                notes.add('webhook queued to ' + webhookCredentialName);
+            } catch (Exception e) {
+                notes.add('webhook enqueue error: ' + e.getMessage());
+            }
+        } else if (webhookOn == true) {
+            notes.add('webhook enabled but no Named Credential configured');
+        }
+
         out.message = String.join(notes, ' · ');
         return out;
+    }
+
+    static Map<String, Object> webhookPayload(HealthScanService.Report rpt) {
+        return new Map<String, Object>{
+            'eventType' => 'health_report.completed',
+            'orgName' => rpt.orgName,
+            'score' => rpt.score,
+            'grade' => rpt.grade,
+            'status' => rpt.status,
+            'criticalCount' => rpt.criticalCount,
+            'warningCount' => rpt.warningCount,
+            'infoCount' => rpt.infoCount,
+            'summary' => rpt.summary
+        };
     }
 
     /** Which findings the routing matrix (Health_Routing_Rule__c) permits onto this channel. */

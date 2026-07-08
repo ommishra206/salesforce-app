@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Webhook_Enabled__c</fullName>
+    <label>Webhook Enabled</label>
+    <type>Checkbox</type>
+    <defaultValue>false</defaultValue>
+    <description>Push a JSON summary to any app that accepts a webhook POST — Microsoft Teams, PagerDuty, ServiceNow, a SIEM, or a custom endpoint. Same mechanism as Slack, just a different Named Credential.</description>
+</CustomField>

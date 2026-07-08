@@ -20,6 +20,11 @@ public with sharing class HealthMonitoringAdmin {
         @AuraEnabled public String cronExpression;
     }
 
+    public class ScanAndDispatchResult {
+        @AuraEnabled public HealthScanService.Report report;
+        @AuraEnabled public HealthAlertDispatcher.DispatchResult dispatch;
+    }
+
     public static Health_Monitor_Config__mdt getConfig() {
         return Health_Monitor_Config__mdt.getInstance(CONFIG_NAME);
     }
@@ -30,15 +35,20 @@ public with sharing class HealthMonitoringAdmin {
     }
 
     /** Runs one scan using this org's configured (or demo mock) profile — the manual
-     *  override. Also syncs Tier-2 findings into the Pending Approvals queue, same as
-     *  the automated run, so a manual click is enough to see a real approval appear. */
+     *  trigger. Does everything the automated run does: syncs Tier-2 findings into
+     *  Pending Approvals AND pushes to every channel the admin has enabled. A manual
+     *  scan is "do it now" for the exact same headless pipeline, not a silent preview. */
     @AuraEnabled
-    public static HealthScanService.Report scanMyOrg() {
+    public static ScanAndDispatchResult scanMyOrg() {
         Health_Monitor_Config__mdt cfg = getConfig();
         String profile = (cfg != null && String.isNotBlank(cfg.Mock_Profile__c)) ? cfg.Mock_Profile__c : 'RedAlert';
         HealthScanService.Report rpt = HealthScanService.scan(profile);
         HealthApprovalService.syncApprovals(rpt.findings, profile);
-        return rpt;
+
+        ScanAndDispatchResult out = new ScanAndDispatchResult();
+        out.report = rpt;
+        out.dispatch = HealthAlertDispatcher.dispatchWithConfig(rpt, cfg);
+        return out;
     }
 
     @AuraEnabled(cacheable=true)

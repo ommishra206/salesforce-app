@@ -27,7 +27,7 @@ export default class HealthApprovals extends LightningElement {
             const rows = await getPendingApprovals();
             this.approvals = rows.map((a) => ({
                 ...a,
-                sevClass: 'sev sev-' + (a.Severity__c || 'info')
+                sevBadgeClass: 'slds-badge ' + (a.Severity__c === 'critical' ? 'slds-theme_error' : a.Severity__c === 'warning' ? 'slds-theme_warning' : 'slds-theme_alt-inverse')
             }));
         } catch (e) {
             this.toast('Couldn’t load approvals', this.err(e), 'error');

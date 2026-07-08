@@ -6,6 +6,13 @@ import enableAutomatedMonitoring from '@salesforce/apex/HealthMonitoringAdmin.en
 import disableAutomatedMonitoring from '@salesforce/apex/HealthMonitoringAdmin.disableAutomatedMonitoring';
 import scanMyOrg from '@salesforce/apex/HealthMonitoringAdmin.scanMyOrg';
 
+const CHANNEL_META = [
+    { id: 'slack', field: 'Slack_Enabled__c', label: 'Slack', icon: 'utility:chat' },
+    { id: 'email', field: 'Email_Enabled__c', label: 'Email', icon: 'utility:email' },
+    { id: 'notif', field: 'Notification_Enabled__c', label: 'Notification', icon: 'utility:notification' },
+    { id: 'webhook', field: 'Webhook_Enabled__c', label: 'Other apps (webhook)', icon: 'utility:apps' }
+];
+
 /**
  * "My Org" — the single-tenant admin console. This is what ships to a customer once
  * this package is installed in THEIR org: no dropdown, no other customers, just this
@@ -17,6 +24,7 @@ export default class HealthMyOrg extends LightningElement {
     @track config;
     @track automation;
     @track report;
+    @track dispatchSummary;
     @track loading = false;
 
     connectedCallback() {
@@ -39,8 +47,14 @@ export default class HealthMyOrg extends LightningElement {
     async handleScanNow() {
         this.loading = true;
         try {
-            this.report = await scanMyOrg();
-            this.toast('Scan complete', `${this.report.orgName}: ${this.report.score}/100 (${this.report.grade})`, 'success');
+            const result = await scanMyOrg();
+            this.report = result.report;
+            this.dispatchSummary = result.dispatch;
+            this.toast(
+                'Scan complete — pushed live',
+                `${this.report.orgName}: ${this.report.score}/100 (${this.report.grade}). ${result.dispatch.message}`,
+                'success'
+            );
             this.refreshApprovals();
         } catch (e) {
             this.toast('Scan failed', this.err(e), 'error');
@@ -80,41 +94,53 @@ export default class HealthMyOrg extends LightningElement {
     }
 
     // ---- view helpers ----
+    // Raw SLDS badge markup (`slds-badge slds-theme_*`) rather than <lightning-badge> —
+    // the base component has no color/variant prop, so hand-rolled SLDS is the
+    // reliable way to get an actually-themed badge.
+    get monitoringActive() {
+        return !!(this.config && this.config.Monitoring_Enabled__c);
+    }
+    get monitoringBadgeClass() {
+        return 'slds-badge ' + (this.monitoringActive ? 'slds-theme_success' : 'slds-theme_alt-inverse');
+    }
     get monitoringLabel() {
-        return this.config && this.config.Monitoring_Enabled__c ? 'Monitoring: ON' : 'Monitoring: OFF';
+        return this.monitoringActive ? 'Monitoring: ON' : 'Monitoring: OFF';
     }
     get automationActive() {
         return this.automation && this.automation.active;
     }
+    get automationBadgeClass() {
+        return 'slds-badge ' + (this.automationActive ? 'slds-theme_success' : 'slds-theme_warning');
+    }
     get automationLabel() {
         if (!this.automation) return 'Checking…';
-        return this.automation.active
+        return this.automationActive
             ? `Automated: ON — next run ${this.formatDate(this.automation.nextFireTime)}`
-            : 'Automated: OFF — running on manual trigger only';
+            : 'Automated: OFF — manual trigger only';
     }
-    get automationBadgeClass() {
-        return 'status ' + (this.automationActive ? 'ok' : 'warn');
-    }
-    get channelChips() {
+    get channels() {
         if (!this.config) return [];
-        return [
-            { id: 'slack', label: 'Slack', on: this.config.Slack_Enabled__c },
-            { id: 'email', label: 'Email', on: this.config.Email_Enabled__c },
-            { id: 'notif', label: 'Notification', on: this.config.Notification_Enabled__c }
-        ].map((c) => ({ ...c, cssClass: 'chip ' + (c.on ? 'chip-on' : 'chip-off') }));
+        return CHANNEL_META.map((c) => ({
+            ...c,
+            on: !!this.config[c.field],
+            badgeClass: 'slds-badge ' + (this.config[c.field] ? 'slds-theme_success' : 'slds-theme_alt-inverse')
+        }));
     }
-    get gradeClass() {
+    get gradeBadgeClass() {
         const g = this.report && this.report.grade;
-        if (g === 'A' || g === 'B') return 'grade grade-good';
-        if (g === 'C' || g === 'D') return 'grade grade-warn';
-        return 'grade grade-bad';
+        const theme = g === 'A' || g === 'B' ? 'slds-theme_success' : g === 'C' || g === 'D' ? 'slds-theme_warning' : 'slds-theme_error';
+        return 'slds-badge slds-badge_lightest slds-text-heading_medium ' + theme;
     }
     get hasFindings() {
         return this.report && this.report.findings && this.report.findings.length > 0;
     }
     get decoratedFindings() {
         if (!this.report) return [];
-        return this.report.findings.map((f, i) => ({ key: i, ...f, sevClass: 'sev sev-' + f.severity }));
+        return this.report.findings.map((f, i) => ({
+            key: i,
+            ...f,
+            sevBadgeClass: 'slds-badge ' + (f.severity === 'critical' ? 'slds-theme_error' : f.severity === 'warning' ? 'slds-theme_warning' : 'slds-theme_alt-inverse')
+        }));
     }
     formatDate(iso) {
         if (!iso) return '—';

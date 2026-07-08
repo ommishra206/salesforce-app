@@ -1,54 +1,68 @@
 <template>
-    <div class="matrix-shell">
-        <div class="matrix-head">
-            <h3>Event Routing</h3>
-            <p>Which finding categories and severities reach which channel. Click S / E / N to toggle Slack, Email, or Notification for that cell.</p>
+    <div class="slds-box slds-box_x-small slds-m-top_medium">
+        <div class="slds-media slds-media_center slds-m-bottom_x-small">
+            <div class="slds-media__figure">
+                <lightning-icon icon-name="utility:filter" size="small"></lightning-icon>
+            </div>
+            <div class="slds-media__body">
+                <h3 class="slds-text-heading_small">Event Routing</h3>
+                <p class="slds-text-body_small slds-text-color_weak">
+                    Which finding categories and severities reach which channel. Click an icon to toggle it for that cell.
+                </p>
+            </div>
         </div>
 
-        <div class="preset-row">
-            <lightning-combobox
-                label="Preset"
-                variant="label-hidden"
-                value={selectedPreset}
-                options={presetOptions}
-                onchange={handlePresetChange}>
-            </lightning-combobox>
-            <lightning-button label="Apply preset" onclick={handleApplyPreset} disabled={loading}></lightning-button>
+        <div class="slds-grid slds-grid_vertical-align-end slds-gutters_x-small slds-m-bottom_small" style="max-width: 22rem">
+            <div class="slds-col">
+                <lightning-combobox
+                    label="Preset"
+                    variant="label-hidden"
+                    value={selectedPreset}
+                    options={presetOptions}
+                    onchange={handlePresetChange}>
+                </lightning-combobox>
+            </div>
+            <div class="slds-col slds-no-flex">
+                <lightning-button label="Apply preset" icon-name="utility:magicwand" onclick={handleApplyPreset} disabled={loading}></lightning-button>
+            </div>
         </div>
 
         <template if:true={loading}>
             <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
         </template>
 
-        <div class="matrix-wrap">
-            <table class="matrix">
+        <div class="slds-scrollable_x">
+            <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_fixed-layout" aria-label="Event routing matrix">
                 <thead>
-                    <tr>
-                        <th>Category</th>
-                        <th>Info</th>
-                        <th>Warning</th>
-                        <th>Critical</th>
+                    <tr class="slds-line-height_reset">
+                        <th scope="col" style="width: 30%"><div class="slds-truncate">Category</div></th>
+                        <th scope="col"><div class="slds-truncate slds-text-align_center">Info</div></th>
+                        <th scope="col"><div class="slds-truncate slds-text-align_center">Warning</div></th>
+                        <th scope="col"><div class="slds-truncate slds-text-align_center">Critical</div></th>
                     </tr>
                 </thead>
                 <tbody>
                     <template for:each={rows} for:item="row">
                         <tr key={row.key}>
-                            <th scope="row">{row.label}</th>
+                            <th scope="row"><div class="slds-truncate slds-text-title_bold">{row.label}</div></th>
                             <template for:each={row.cells} for:item="cell">
                                 <td key={cell.key}>
-                                    <div class="cell">
+                                    <div class="slds-grid slds-grid_align-center slds-gutters_xx-small">
                                         <template for:each={cell.channels} for:item="ch">
-                                            <button
-                                                key={ch.key}
-                                                class={ch.cssClass}
-                                                data-category={cell.category}
-                                                data-severity={cell.severity}
-                                                data-channel={ch.key}
-                                                title={ch.key}
-                                                onclick={handleToggle}
-                                                type="button">
-                                                {ch.label}
-                                            </button>
+                                            <div key={ch.key} class="slds-col slds-no-flex">
+                                                <lightning-button-icon-stateful
+                                                    icon-name={ch.icon}
+                                                    selected-icon-name={ch.selectedIcon}
+                                                    pressed={ch.pressed}
+                                                    alternative-text={ch.alt}
+                                                    title={ch.label}
+                                                    size="small"
+                                                    data-category={cell.category}
+                                                    data-severity={cell.severity}
+                                                    data-channel={ch.key}
+                                                    onclick={handleToggle}>
+                                                </lightning-button-icon-stateful>
+                                            </div>
                                         </template>
                                     </div>
                                 </td>
