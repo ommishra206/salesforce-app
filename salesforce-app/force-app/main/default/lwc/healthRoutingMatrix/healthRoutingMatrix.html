@@ -1,0 +1,62 @@
+<template>
+    <div class="matrix-shell">
+        <div class="matrix-head">
+            <h3>Event Routing</h3>
+            <p>Which finding categories and severities reach which channel. Click S / E / N to toggle Slack, Email, or Notification for that cell.</p>
+        </div>
+
+        <div class="preset-row">
+            <lightning-combobox
+                label="Preset"
+                variant="label-hidden"
+                value={selectedPreset}
+                options={presetOptions}
+                onchange={handlePresetChange}>
+            </lightning-combobox>
+            <lightning-button label="Apply preset" onclick={handleApplyPreset} disabled={loading}></lightning-button>
+        </div>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+        </template>
+
+        <div class="matrix-wrap">
+            <table class="matrix">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Info</th>
+                        <th>Warning</th>
+                        <th>Critical</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template for:each={rows} for:item="row">
+                        <tr key={row.key}>
+                            <th scope="row">{row.label}</th>
+                            <template for:each={row.cells} for:item="cell">
+                                <td key={cell.key}>
+                                    <div class="cell">
+                                        <template for:each={cell.channels} for:item="ch">
+                                            <button
+                                                key={ch.key}
+                                                class={ch.cssClass}
+                                                data-category={cell.category}
+                                                data-severity={cell.severity}
+                                                data-channel={ch.key}
+                                                title={ch.key}
+                                                onclick={handleToggle}
+                                                type="button">
+                                                {ch.label}
+                                            </button>
+                                        </template>
+                                    </div>
+                                </td>
+                            </template>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</template>

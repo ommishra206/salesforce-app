@@ -4,5 +4,5 @@
     <label>Minimum Severity</label>
     <type>Text</type>
     <length>20</length>
-    <description>Findings below this severity (info, warning, critical) are recorded but left out of the pushed digest.</description>
+    <description>Superseded by the Health_Routing_Rule__c routing matrix (category x severity -> channel), which now decides what each channel's digest itemizes. Left in place for backward compatibility; no Apex reads it anymore.</description>
 </CustomField>

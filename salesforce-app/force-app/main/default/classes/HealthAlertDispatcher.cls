@@ -22,25 +22,31 @@ public with sharing class HealthAlertDispatcher {
         return dispatch(rpt, emailTo);
     }
 
-    /** Manual/legacy entry point — every channel attempted, no config gating. */
+    /** Manual/legacy entry point — every channel attempted, no config or routing-matrix
+     *  gating. Used by the Portfolio (internal ops) view, which pushes for whichever
+     *  example customer is selected — there's no single "this org's" routing matrix
+     *  that could apply across multiple simulated customers. */
     public static DispatchResult dispatch(HealthScanService.Report rpt, String emailTo) {
-        return doDispatch(rpt, emailTo, true, true, true, null);
+        return doDispatch(rpt, emailTo, true, true, true, false);
     }
 
-    /** The automated entry point — gated by this org's own Health_Monitor_Config__mdt.
-     *  Only attempts the channels the admin turned on, only mails the configured
-     *  address, and only surfaces findings at or above the configured severity. */
+    /** The automated entry point — gated by this org's own Health_Monitor_Config__mdt
+     *  AND the Health_Routing_Rule__c matrix. Only attempts the channels the admin
+     *  turned on globally, only mails the configured address, and each channel's
+     *  digest only itemizes findings whose (category, severity) routes there. */
     public static DispatchResult dispatchWithConfig(HealthScanService.Report rpt, Health_Monitor_Config__mdt cfg) {
         if (cfg == null) {
-            return doDispatch(rpt, null, true, true, true, null);
+            return doDispatch(rpt, null, true, true, true, false);
         }
-        return doDispatch(rpt, cfg.Alert_Email__c, cfg.Notification_Enabled__c, cfg.Email_Enabled__c, cfg.Slack_Enabled__c, cfg.Minimum_Severity__c);
+        return doDispatch(rpt, cfg.Alert_Email__c, cfg.Notification_Enabled__c, cfg.Email_Enabled__c, cfg.Slack_Enabled__c, true);
     }
 
-    static DispatchResult doDispatch(HealthScanService.Report rpt, String emailTo, Boolean notifOn, Boolean emailOn, Boolean slackOn, String minSeverity) {
+    static DispatchResult doDispatch(HealthScanService.Report rpt, String emailTo, Boolean notifOn, Boolean emailOn, Boolean slackOn, Boolean useRoutingMatrix) {
         DispatchResult out = new DispatchResult();
         List<String> notes = new List<String>();
-        List<HealthScanService.Finding> digestFindings = filterBySeverity(rpt.findings, minSeverity);
+        List<HealthScanService.Finding> emailFindings = prioritized(
+            useRoutingMatrix == true ? findingsRoutedTo(rpt.findings, 'email') : rpt.findings
+        );
 
         // 1) Custom Notification (bell + mobile) — in-app, no external dependency
         if (notifOn == true) {
@@ -74,7 +80,7 @@ public with sharing class HealthAlertDispatcher {
                 Messaging.SingleEmailMessage m = new Messaging.SingleEmailMessage();
                 m.setToAddresses(new List<String>{ to });
                 m.setSubject('[Salesforce Health] ' + rpt.orgName + ' — ' + rpt.score + '/100 (Grade ' + rpt.grade + ')');
-                m.setPlainTextBody(buildEmailBody(rpt, digestFindings));
+                m.setPlainTextBody(buildEmailBody(rpt, emailFindings));
                 m.setSaveAsActivity(false);
                 if (!Test.isRunningTest()) {
                     Messaging.sendEmail(new List<Messaging.SingleEmailMessage>{ m });
@@ -107,19 +113,31 @@ public with sharing class HealthAlertDispatcher {
         return out;
     }
 
-    static final Map<String, Integer> SEVERITY_RANK = new Map<String, Integer>{ 'info' => 0, 'warning' => 1, 'critical' => 2 };
-
-    static List<HealthScanService.Finding> filterBySeverity(List<HealthScanService.Finding> findings, String minSeverity) {
-        if (String.isBlank(minSeverity) || !SEVERITY_RANK.containsKey(minSeverity)) {
-            return findings;
-        }
-        Integer floor = SEVERITY_RANK.get(minSeverity);
+    /** Which findings the routing matrix (Health_Routing_Rule__c) permits onto this channel. */
+    static List<HealthScanService.Finding> findingsRoutedTo(List<HealthScanService.Finding> findings, String channel) {
+        Map<String, Health_Routing_Rule__c> ruleMap = HealthRoutingService.getRuleMap();
         List<HealthScanService.Finding> out = new List<HealthScanService.Finding>();
         for (HealthScanService.Finding f : findings) {
-            if (SEVERITY_RANK.containsKey(f.severity) && SEVERITY_RANK.get(f.severity) >= floor) {
+            if (HealthRoutingService.routesTo(ruleMap, f.category, f.severity, channel)) {
                 out.add(f);
             }
         }
+        return out;
+    }
+
+    /** Critical first, then warning, then info — so "top 5" is meaningful regardless
+     *  of which order the underlying scan produced them in. */
+    static List<HealthScanService.Finding> prioritized(List<HealthScanService.Finding> findings) {
+        List<HealthScanService.Finding> crit = new List<HealthScanService.Finding>();
+        List<HealthScanService.Finding> warn = new List<HealthScanService.Finding>();
+        List<HealthScanService.Finding> info = new List<HealthScanService.Finding>();
+        for (HealthScanService.Finding f : findings) {
+            if (f.severity == 'critical') crit.add(f);
+            else if (f.severity == 'warning') warn.add(f);
+            else info.add(f);
+        }
+        List<HealthScanService.Finding> out = new List<HealthScanService.Finding>();
+        out.addAll(crit); out.addAll(warn); out.addAll(info);
         return out;
     }
 
@@ -127,10 +145,12 @@ public with sharing class HealthAlertDispatcher {
         String b = rpt.summary + '\n\nTop findings:\n';
         Integer shown = 0;
         for (HealthScanService.Finding f : digestFindings) {
-            if (f.severity == 'critical' && shown < 5) {
-                b += '  • [' + f.severity.toUpperCase() + '] ' + f.title + '\n      → ' + f.suggestedAction + '\n';
-                shown++;
-            }
+            if (shown >= 5) break;
+            b += '  • [' + f.severity.toUpperCase() + '] ' + f.title + '\n      → ' + f.suggestedAction + '\n';
+            shown++;
+        }
+        if (shown == 0) {
+            b += '  (No findings matched this email\'s routing rules for this run.)\n';
         }
         b += '\nHeadless Salesforce Customer Health Agent · no dashboard login required.';
         return b;

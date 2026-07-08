@@ -27,6 +27,10 @@
         <apexClass>HealthMonitoringAdmin</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>HealthRoutingService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <tabSettings>
         <tab>Customer_Health</tab>
         <visibility>Visible</visibility>

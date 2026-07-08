@@ -25,14 +25,17 @@ sf org open --target-org healthdev --path lightning/app/Customer_Health
   - `HealthScanService` — scoring engine, 3 deterministic personas
   - `HealthScanAction` — `@InvocableMethod` for Agentforce/Flow
   - `HealthMonitoringAdmin` — the "My Org" backend: read config, manual scan, turn automation on/off (`System.schedule`)
-  - `HealthAlertDispatcher` — Custom Notification + Email + Slack, config-gated per channel with a minimum-severity filter
+  - `HealthAlertDispatcher` — Custom Notification + Email + Slack, config-gated per channel; email digest itemizes only findings the routing matrix routes there
   - `HealthScanSchedule` — the real automation; re-reads `Health_Monitor_Config__mdt` on every run
+  - `HealthRoutingService` — the routing matrix (category x severity -> channels): `getMatrix`/`saveRule`/`applyPreset` over `Health_Routing_Rule__c`
   - `SlackNotifier` — Queueable callout via the `Slack_Webhook` Named Credential
-  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` — 16 tests, 91% org-wide coverage
-- **objects/Health_Monitor_Config__mdt/** + **customMetadata/** — this org's own settings (monitoring on/off, cadence, min severity, channel toggles, alert email), editable natively via Setup or displayed in My Org
+  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` + `HealthRoutingServiceTest` — 22 tests, 92% org-wide coverage
+- **objects/Health_Monitor_Config__mdt/** + **customMetadata/** — this org's own settings (monitoring on/off, cadence, channel toggles, alert email), editable natively via Setup or displayed in My Org
+- **objects/Health_Routing_Rule__c/** — a **List Custom Setting** (not CMDT — it needs live click-to-save writes, which only a Custom Setting/Custom Object supports at runtime)
 - **lwc/**
   - `customerHealthConsole` — the container: a `lightning-tabset` with My Org + Portfolio
-  - `healthMyOrg` — single-tenant console (config display, manual scan, automation toggle)
+  - `healthMyOrg` — single-tenant console (config display, manual scan, automation toggle, routing matrix)
+  - `healthRoutingMatrix` — the interactive category x severity grid, embedded inside My Org
   - `healthAdmin` — the Portfolio view (unchanged): cross-customer comparison for internal ops
 - **flexipages / tabs / applications** — the Customer Health Lightning app
 - **permissionsets/** — `Customer_Health_Admin`
@@ -47,6 +50,21 @@ sf apex run --file scripts/schedule-scan.apex --target-org healthdev
 sf data query --query "SELECT CronJobDetail.Name, NextFireTime, State FROM CronTrigger WHERE CronJobDetail.Name = 'Health Monitor - Automated'" --target-org healthdev
 ```
 This is a real `System.schedule` call, idempotent (re-running it aborts and reschedules rather than erroring). It reads `Health_Monitor_Config__mdt` on every run, so config changes take effect on the next fire with no redeploy.
+
+**Note:** an active scheduled job blocks redeploying any Apex class it depends on
+(`HealthScanSchedule` and everything it calls). If a deploy fails with
+"This schedulable class has jobs pending or in progress," run
+`sf apex run --file scripts/disable-automation.apex` (or call
+`HealthMonitoringAdmin.disableAutomatedMonitoring()`), redeploy, then
+`sf apex run --file scripts/schedule-scan.apex` to turn it back on.
+
+## Routing matrix
+```bash
+sf apex run --file scripts/seed-routing-matrix.apex --target-org healthdev   # seed "sensible" preset
+```
+Category x severity -> channel routing, editable live from the "My Org" console (a
+List Custom Setting, not CMDT — see the note above on why). Presets: `sensible`,
+`security-first`, `minimal` (`HealthRoutingService.applyPreset(name)`).
 
 ## Finish setup + demo
 See [`../DEMO_SALESFORCE.md`](../DEMO_SALESFORCE.md) for email/Slack config, the
