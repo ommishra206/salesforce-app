@@ -11,11 +11,11 @@ public with sharing class HealthScanAction {
     }
 
     public class Result {
-        @InvocableVariable(label='Score') public Decimal score;
-        @InvocableVariable(label='Grade') public String grade;
-        @InvocableVariable(label='Status') public String status;
-        @InvocableVariable(label='Critical count') public Integer criticalCount;
-        @InvocableVariable(label='Summary') public String summary;
+        @InvocableVariable(label='Score' description='Overall health score from 0 to 100.') public Decimal score;
+        @InvocableVariable(label='Grade' description='Letter grade: A, B, C, D, or F.') public String grade;
+        @InvocableVariable(label='Status' description='Overall status: HEALTHY, NEEDS_ATTENTION, AT_RISK, or CRITICAL.') public String status;
+        @InvocableVariable(label='Critical count' description='Number of critical findings detected.') public Integer criticalCount;
+        @InvocableVariable(label='Summary' description='One-sentence summary of the scan result.') public String summary;
     }
 
     @InvocableMethod(

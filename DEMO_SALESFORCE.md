@@ -43,12 +43,13 @@ You already have your webhook URL. Store it so the secret lives in the org, not 
 
 ### C. Build the Agentforce agent (≈8 min — the headline)
 1. **Enable** (if not already): Setup → **Einstein Setup** → turn on; Setup → **Agentforce Agents** → toggle on.
-2. Setup → **Agentforce Agents** → **New Agent** → **Agentforce (Employee) Agent** template → name it "Customer Health Agent" → Save → **Open in Builder**.
-3. **Deactivate** the agent (required to edit) → **Topics** → **New Topic**:
-   - Label: `Customer Health`
-   - Scope: *"Route here when the user wants to run an org/customer health scan, check a health score or grade, or find at-risk orgs."*
+2. Setup → **Agentforce Agents** → **New Agent** → **Agentforce (Employee) Agent** template → name it "Customer Health Agent" → Save. This lands you on the **Agent Details** page (Details / System Messages / … tabs). **Topics are NOT here.**
+3. Click **Open in Builder** (top-right). Agent Builder opens — a canvas on the left, a **Conversation Preview** on the right. Keep the agent **Inactive** while editing (the Active toggle is off by default).
+4. **NOTE — UI naming:** in the newer Builder, **"Topics" are called "Subagents."** Click **Go to Subagents** (or the **# Subagents** icon in the left rail). Create a new subagent (or open one) named **Customer Health**:
+   - Classification Description / Scope: *"Route here when the user wants to run an org/customer health scan, check a health score or grade, or find at-risk orgs."*
    - Instructions: *"When asked to check health, call the Run Customer Health Scan action, then report the score, grade, status, and critical count. If status is CRITICAL, note that an alert was sent."*
-4. In the topic → **This Topic's Actions** → **New** → **Add from Asset Library** → pick **Run Customer Health Scan** (that's your `HealthScanAction`) → Finish.
+5. Inside the subagent → **Actions** → **Add** → reference the Apex invocable **Run Customer Health Scan** (`HealthScanAction`). If it doesn't appear, pre-register it: Setup → **Agentforce Asset Library** (a.k.a. "Agent Actions") → **New Agent Action** → Reference Action Type **Apex**, Category **Invocable Methods**, select `HealthScanAction.run` → Save → then add it to the subagent.
+6. Click **Activate** (top-right of Builder). Test in the **Conversation Preview** (right panel): *"Run a health scan for RedAlert."* → it plans, calls your Apex, and replies 12.5 / F / CRITICAL, 7 criticals.
 5. **Activate** the agent.
 6. Sanity-check headless invocation from the CLI: `sf agent preview --target-org healthdev` (or use the Builder's Conversation Preview).
 
