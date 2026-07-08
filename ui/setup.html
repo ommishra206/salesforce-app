@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Customer Health Agent — Setup</title>
+    <link rel="stylesheet" href="src/styles.css">
+    <link rel="stylesheet" href="src/setup.css">
+    <script src="src/setup.js" defer></script>
+  </head>
+  <body>
+    <div class="setup-shell">
+      <!-- Setup top bar -->
+      <header class="setup-topbar">
+        <span class="gear" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M19.4 13.5a7.6 7.6 0 0 0 .06-1.5l2-1.55-2-3.46-2.36.96c-.4-.31-.84-.57-1.31-.77L15.44 4h-4l-.35 3.18c-.47.2-.91.46-1.31.77l-2.36-.96-2 3.46 2 1.55a7.6 7.6 0 0 0 .06 1.5l-2.06 1.6 2 3.46 2.43-.99c.37.27.77.5 1.2.68l.39 3.25h4l.39-3.25c.43-.18.83-.41 1.2-.68l2.43.99 2-3.46-2.06-1.6ZM13.44 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"></path></svg>
+        </span>
+        <div class="title-block">
+          <strong>Setup</strong>
+          <span>Customer Health Agent</span>
+        </div>
+        <a class="home-link" href="index.html">← Back to Customer Health workspace</a>
+      </header>
+
+      <!-- Page header -->
+      <div class="page-header">
+        <div class="breadcrumb">Customer Health Agent &nbsp;›&nbsp; Setup &nbsp;›&nbsp; <b>Configuration</b></div>
+        <div class="page-header-main">
+          <div class="ph-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5l-8-3Zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6Z"/></svg>
+          </div>
+          <div>
+            <h1>Customer Health Agent</h1>
+            <p>Configure the headless monitoring loop once. It runs on your cadence and pushes findings to where your team already works — no dashboard required.</p>
+          </div>
+          <div class="ph-actions">
+            <span id="status-pill" class="status-pill">Inactive</span>
+            <button class="btn" id="btn-test-run" type="button">Test run</button>
+            <button class="btn" id="btn-save" type="button">Save</button>
+            <button class="btn brand" id="btn-activate" type="button">Save &amp; Activate Agent</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-body">
+        <!-- left nav -->
+        <nav class="setup-nav" aria-label="Configuration sections">
+          <a href="#sec-enable" class="is-active">1 · Agent Enablement</a>
+          <a href="#sec-scope">2 · Monitoring Scope</a>
+          <a href="#sec-cadence">3 · Cadence</a>
+          <a href="#sec-channels">4 · Delivery Channels</a>
+          <a href="#sec-routing">5 · Event Routing</a>
+          <a href="#sec-guardrails">6 · Guardrails &amp; Trust</a>
+          <a href="#sec-where" style="margin-top:8px;color:var(--sf-muted)">Where does this live?</a>
+        </nav>
+
+        <div class="setup-content">
+
+          <!-- Where does this live (positioning callout) -->
+          <section class="cfg-card" id="sec-where">
+            <header><span class="c-num" style="background:var(--sf-purple-soft);color:#5b21b6">i</span>
+              <div><h2>Where this runs in Salesforce</h2><p>The honest architecture — a hybrid, because Agentforce is invoked, not self-scheduling.</p></div>
+            </header>
+            <div class="cfg-body">
+              <div class="form-grid">
+                <div class="field"><label>🧠 Brain — <span style="color:var(--sf-blue)">Agentforce</span></label><span class="help">An Agentforce agent (Topics + Actions) reasons over signals, scores health, and picks the tiered action. It is <b>invoked</b> headlessly — it does not wake itself up.</span></div>
+                <div class="field"><label>⏰ Clock + rails — <span style="color:var(--sf-blue)">Native primitives</span></label><span class="help">Scheduled Flow / Apex Scheduler fire the loop; Named Credentials + Flow HTTP Callout push findings out; Custom Notifications &amp; the Slack action deliver.</span></div>
+                <div class="field col-span"><label>⚙️ Settings home — <span style="color:var(--sf-blue)">this app</span> (managed package + Custom Metadata)</label><span class="help">The same packaging Salesforce uses for its own Backup and Security Center products: a Lightning app from the App Launcher, deep-linked from Setup → Installed Packages → Configure. This screen is that home.</span></div>
+              </div>
+              <div class="scoped-note">Enable path in a real org: <b>Setup → Einstein Setup</b> (turn on Einstein) → <b>Setup → Agentforce Agents</b> (enable) → build the agent in <b>Agentforce Studio</b>. This screen then wires scope, cadence, channels, and guardrails on top.</div>
+            </div>
+          </section>
+
+          <!-- 1. Enablement -->
+          <section class="cfg-card" id="sec-enable">
+            <header><span class="c-num">1</span><div><h2>Agent Enablement &amp; Identity</h2><p>Turn the loop on and choose who it runs as.</p></div><span class="c-check" data-check="enable">✓</span></header>
+            <div class="cfg-body">
+              <div class="form-grid">
+                <div class="field">
+                  <label class="toggle"><input type="checkbox" id="agent-status"><span class="track"></span><span class="toggle-label">Agent status — Active</span></label>
+                  <span class="help">Turns the headless monitoring loop on or off org-wide.</span>
+                </div>
+                <div class="field">
+                  <label for="agent-select">Agentforce agent</label>
+                  <select id="agent-select">
+                    <option value="">— Select an active agent —</option>
+                    <option>Customer_Health_Agent</option>
+                    <option>Security_Posture_Agent</option>
+                  </select>
+                  <span class="help">The Agentforce agent that reasons over findings and selects actions.</span>
+                </div>
+                <div class="field">
+                  <label for="runas">Run-as user</label>
+                  <input type="text" id="runas" placeholder="e.g. health.agent@acme.com" value="health.agent@acme.com">
+                  <span class="help">Dedicated integration user; its permission set defines what the agent can see and change.</span>
+                </div>
+                <div class="field">
+                  <label for="env">Environment</label>
+                  <select id="env"><option value="prod">Production</option><option value="sandbox">Sandbox (dry-run)</option></select>
+                  <span class="help">Sandbox runs in dry-run mode: findings are logged, never delivered.</span>
+                </div>
+              </div>
+              <div class="scoped-note" id="dryrun-note" style="display:none">Dry-run mode — findings will be logged but never delivered to any channel.</div>
+            </div>
+          </section>
+
+          <!-- 2. Scope -->
+          <section class="cfg-card" id="sec-scope">
+            <header><span class="c-num">2</span><div><h2>Monitoring Scope</h2><p>What the agent scans, and the signals it reads.</p></div><span class="c-check" data-check="scope">✓</span></header>
+            <div class="cfg-body">
+              <div class="form-grid one">
+                <div class="field">
+                  <label>Monitored domains</label>
+                  <div class="opt-group" data-group="domains">
+                    <label><input type="checkbox" value="security" checked> Security</label>
+                    <label><input type="checkbox" value="config" checked> Config Hygiene</label>
+                    <label><input type="checkbox" value="perf" checked> Performance &amp; Tech Debt</label>
+                    <label><input type="checkbox" value="unused" checked> Unused Resources</label>
+                  </div>
+                  <span class="help">Which health categories the agent scans each run.</span>
+                </div>
+                <div class="field">
+                  <label>Signal sources</label>
+                  <div class="opt-group">
+                    <label><input type="checkbox" checked> Security Health Check <span class="badge free">Free</span></label>
+                    <label><input type="checkbox" checked> Optimizer <span class="badge free">Free</span></label>
+                    <label class="disabled"><input type="checkbox" disabled> Event Monitoring <span class="badge shield">Shield</span></label>
+                    <label><input type="checkbox" checked> Metadata / Tooling API <span class="badge free">Free</span></label>
+                  </div>
+                  <span class="help">Data the agent reads. Sources requiring a license the org doesn't have are disabled and skipped.</span>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="baseline">Security baseline</label>
+                    <select id="baseline"><option>Salesforce Standard baseline</option><option>Custom Health Check baseline</option></select>
+                    <span class="help">Benchmark the security score is measured against.</span>
+                  </div>
+                  <div class="field">
+                    <label for="minsev">Minimum severity to route</label>
+                    <select id="minsev"><option>Info</option><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select>
+                    <span class="help">Findings below this are recorded but never delivered.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Cadence -->
+          <section class="cfg-card" id="sec-cadence">
+            <header><span class="c-num">3</span><div><h2>Cadence &amp; Subscription</h2><p>How often the loop runs, and how findings are bundled.</p></div><span class="c-check" data-check="cadence">✓</span></header>
+            <div class="cfg-body">
+              <div class="form-grid">
+                <div class="field col-span">
+                  <label>Cadence engine</label>
+                  <div class="opt-group" data-group="engine">
+                    <label><input type="radio" name="engine" value="flow" checked> Scheduled Flow <span class="help" style="margin-left:4px">(no-code · Daily/Weekly)</span></label>
+                    <label><input type="radio" name="engine" value="apex"> Apex Scheduler <span class="help" style="margin-left:4px">(hourly / cron)</span></label>
+                  </div>
+                </div>
+                <div class="field" id="freq-flow">
+                  <label for="freq">Frequency</label>
+                  <select id="freq"><option>Once</option><option selected>Daily</option><option>Weekly</option></select>
+                  <span class="help">How often the loop runs.</span>
+                </div>
+                <div class="field" id="freq-apex" style="display:none">
+                  <label for="cron">Cron expression</label>
+                  <input type="text" id="cron" value="0 0 6,18 * * ?">
+                  <span class="help" id="cron-preview">Runs at 6:00 AM and 6:00 PM daily.</span>
+                </div>
+                <div class="field">
+                  <label for="runtime">Run time</label>
+                  <input type="time" id="runtime" value="06:00">
+                  <span class="help">Local start time — e.g. 6:00 AM for a morning digest.</span>
+                </div>
+                <div class="field">
+                  <label class="toggle"><input type="checkbox" id="event-driven"><span class="track"></span><span class="toggle-label">Also run on record changes</span></label>
+                  <span class="help">Trigger extra runs from Change Data Capture / Platform Events, not just on schedule.</span>
+                </div>
+                <div class="field">
+                  <label>Delivery style</label>
+                  <div class="opt-group" data-group="style">
+                    <label><input type="radio" name="style" value="digest" checked> Batch digest</label>
+                    <label><input type="radio" name="style" value="realtime"> Per-finding</label>
+                  </div>
+                  <span class="help">Bundle findings into one message, or send each as it's found.</span>
+                </div>
+              </div>
+              <div class="caveat">Scheduled Flow supports Once / Daily / Weekly only — there is no native sub-daily or always-on daemon. Hourly/cron cadence requires Apex Scheduler.</div>
+            </div>
+          </section>
+
+          <!-- 4. Channels -->
+          <section class="cfg-card" id="sec-channels">
+            <header><span class="c-num">4</span><div><h2>Delivery Channels</h2><p>Turn on the channels findings push to. <b>Test delivery</b> sends a real sample.</p></div><span class="c-check" data-check="channels">✓</span></header>
+            <div class="cfg-body">
+              <div class="channel-grid" id="channel-grid"></div>
+              <div class="caveat">Guided connectors cover the common cases; the generic <b>Webhook</b> (Named Credential) and <b>AWS EventBridge</b> event relay technically reach every remaining vendor — honest coverage instead of faking 15 native integrations.</div>
+            </div>
+          </section>
+
+          <!-- 5. Routing matrix -->
+          <section class="cfg-card" id="sec-routing">
+            <header><span class="c-num">5</span><div><h2>Event Routing</h2><p>Which finding severities and categories go to which channel.</p></div><span class="c-check" data-check="routing">✓</span></header>
+            <div class="cfg-body">
+              <div class="matrix-presets">
+                <label for="preset" style="font-weight:700;font-size:12.5px">Preset:</label>
+                <select id="preset"><option value="sensible">Sensible defaults</option><option value="security-first">Security-first (bank)</option><option value="minimal">Minimal (criticals only)</option></select>
+                <span class="help">Click any cell to assign the channels an alert routes to.</span>
+              </div>
+              <div class="matrix-wrap">
+                <table class="matrix" id="matrix"></table>
+              </div>
+            </div>
+          </section>
+
+          <!-- 6. Guardrails & trust -->
+          <section class="cfg-card" id="sec-guardrails">
+            <header><span class="c-num">6</span><div><h2>Action Guardrails &amp; Trust</h2><p>How much autonomy the agent has, scoped to blast radius.</p></div><span class="c-check" data-check="guardrails">✓</span></header>
+            <div class="cfg-body">
+              <div class="form-grid one">
+                <div class="field">
+                  <label>Default action tier</label>
+                  <div class="opt-group" data-group="tier">
+                    <label><input type="radio" name="tier" value="recommend"> Recommend-only</label>
+                    <label><input type="radio" name="tier" value="approve" checked> Approve-then-act</label>
+                    <label><input type="radio" name="tier" value="auto"> Auto-remediate</label>
+                  </div>
+                  <span class="help" id="tier-caption">Approve-then-act: the agent proposes; a named human approves before anything changes.</span>
+                </div>
+                <div class="field">
+                  <label>Per-category autonomy</label>
+                  <div class="override-grid">
+                    <span></span><span class="oh">Recommend</span><span class="oh">Approve</span><span class="oh">Auto</span>
+                    <span class="orow">Security</span><span class="ocell"><input type="radio" name="ov-sec"></span><span class="ocell"><input type="radio" name="ov-sec" checked></span><span class="ocell"><input type="radio" name="ov-sec"></span>
+                    <span class="orow">Config Hygiene</span><span class="ocell"><input type="radio" name="ov-cfg"></span><span class="ocell"><input type="radio" name="ov-cfg" checked></span><span class="ocell"><input type="radio" name="ov-cfg"></span>
+                    <span class="orow">Performance &amp; Debt</span><span class="ocell"><input type="radio" name="ov-perf"></span><span class="ocell"><input type="radio" name="ov-perf" checked></span><span class="ocell"><input type="radio" name="ov-perf"></span>
+                    <span class="orow">Unused Resources</span><span class="ocell"><input type="radio" name="ov-un"></span><span class="ocell"><input type="radio" name="ov-un"></span><span class="ocell"><input type="radio" name="ov-un" checked></span>
+                  </div>
+                  <span class="help">Override the default per category — e.g. auto-fix unused resources, but only recommend on security changes.</span>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="approval-flow">Approval routing</label>
+                    <select id="approval-flow"><option>Health_Agent_Approval_Process</option><option>Platform_Admin_Queue</option></select>
+                    <span class="help">Where "Approve-then-act" findings go for human sign-off.</span>
+                  </div>
+                  <div class="field">
+                    <label for="window">Auto-remediation change window</label>
+                    <input type="text" id="window" value="Sat–Sun 00:00–04:00">
+                    <span class="help">Auto-remediations run only inside this window.</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Trust &amp; permissions</label>
+                  <div class="scoped-note" style="background:var(--sf-green-soft);color:#056127;border-color:var(--sf-green-soft)">✓ Einstein Trust Layer active — prompt defense, data masking, and audit logging are on.</div>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="permset">Agent permission set</label>
+                    <select id="permset"><option>Customer_Health_Agent_LeastPriv</option></select>
+                    <span class="help">Least-privilege set granted to the run-as user; caps what the agent can touch.</span>
+                  </div>
+                  <div class="field">
+                    <label for="auditdest">Audit log destination</label>
+                    <select id="auditdest"><option>Salesforce object (Health_Audit__c)</option><option>Event Monitoring</option><option>External SIEM</option></select>
+                    <span class="help">Where every run, finding, and action is recorded.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- docked footer -->
+      <div class="docked-footer">
+        <span class="meta" id="footer-meta">Not yet activated · configure the sections above</span>
+        <span class="spacer"></span>
+        <button class="btn" id="btn-save-2" type="button">Save</button>
+        <button class="btn brand" id="btn-activate-2" type="button">Save &amp; Activate Agent</button>
+      </div>
+
+      <div class="toast-region" id="toast-region" aria-live="polite"></div>
+    </div>
+  </body>
+</html>
