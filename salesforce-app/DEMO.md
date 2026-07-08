@@ -1,8 +1,26 @@
 # Salesforce Org Demo — Headless Customer Health Agent (native)
-### End-to-end speaker notes for the live in-org prototype
+### Setup, end-to-end speaker notes, and interviewer Q&A for the live in-org prototype
 *Org: `jobsforommishra.ad82e50a29c2@agentforce.com` (00DgK00000SyJYm) · Agentforce Developer Edition*
 
 > How to read this: **plain paragraphs are what you say**; *italic brackets are what you click/do*. This is the native Salesforce prototype — everything runs inside your org (Apex + LWC + Agentforce + native delivery), no local servers.
+
+---
+
+## Build journey — everything Salesforce-specific, in order
+
+Nothing here is a mockup — every item below is deployed and verified live against `healthdev`. In the order it was actually built:
+
+1. **Core scan + delivery** — ported the Python scoring engine to Apex (`HealthScanService`), exposed it as an `@InvocableMethod` (`HealthScanAction`) so both Agentforce and Flow can call the identical logic, and wired native delivery (`HealthAlertDispatcher`): Custom Notification (bell/mobile), Email, Slack (Queueable + Named Credential).
+2. **Agentforce agent, built and activated** — a real Subagent ("Customer Health") wired to the invocable action, verified via Conversation Preview trace (prompt → subagent selected → action launched with real Apex I/O → correct reply).
+3. **Actor-model fix + real automation** — resolved a design ambiguity (why did one admin's console show 3 unrelated example customers?) by splitting the console into **My Org** (single-tenant, what a real customer sees) vs **Portfolio** (the vendor's own internal cross-customer view). In the same pass, replaced manual-only scanning with real automation: `Health_Monitor_Config__mdt` (Custom Metadata) holds each org's own settings, and `HealthScanSchedule` (`System.schedule`) re-reads that config on every run — no redeploy needed to change cadence or channels.
+4. **Full routing matrix** — `Health_Routing_Rule__c` (a List Custom Setting, not CMDT, because it needs live click-to-save writes) plus `HealthRoutingService`, so every (category × severity) finding routes to only the channels an admin actually wants, with 3 selectable presets.
+5. **Slack delivery bug, found and fixed** — a permission set was missing External Credential Principal Access, so callouts threw but the async job still reported `Completed` (it silently swallows its own exceptions by design). Root-caused via a synchronous callout bypass; fixed via the correct (hyphenated) principal grant format.
+6. **Real Approve/Reject guardrails** — `Health_Approval__c` (a Custom Object with a real audit trail) plus `HealthApprovalService`, embedded in My Org. Deliberately *not* Slack buttons — a blind one-click chat approval has no evidence or audit trail at decision time; this makes the approver open the system of record instead.
+7. **Manual-scan dispatch bug, found and fixed** — "Run Scan Now" was scanning and syncing approvals but never actually dispatching to any channel (a leftover "preview only" design choice). Fixed so manual and scheduled runs share the identical pipeline.
+8. **Generic webhook channel + full SLDS UX pass** — one config-driven `GenericWebhookNotifier` reaches any destination that takes a JSON POST (Teams, PagerDuty, ServiceNow, a SIEM) via a Named Credential; all three LWCs rebuilt with real SLDS/Lightning base components instead of ad-hoc CSS.
+9. **UX critique fixes + self-service "Other Apps"** — added a Recent Decisions history so Approve/Reject has a visible "what happens next"; redesigned the routing matrix into a real permissions grid; fixed a labeling collision that made a config-level switch look like the automation schedule state; and shipped a genuinely self-service "Other Apps" channel manager (`Health_Channel__c` + `HealthChannelService` + `healthChannels` LWC) — an admin adds any webhook URL from the UI, no Setup trip, no Apex, no deploy.
+
+Current state: **36/36 tests pass, 90% org-wide coverage**, all four consoles (My Org config, routing matrix, approvals, other apps) verified live in the org, not just in tests.
 
 ---
 
@@ -54,7 +72,7 @@ Setup → Quick Find → **Deliverability** → **Access to Send Email = All ema
 ### B. Slack (optional, ≈3 min — only if you want live Slack in-org)
 You already have your webhook URL. Store it so the secret lives in the org, not code:
 1. Setup → **Named Credentials** → **External Credentials** → New: Label `Slack Webhook Ext Cred`, Auth Protocol **No Authentication** → Save → add a **Principal** named `SlackWebhook`.
-2. Setup → **Named Credentials** → New: Label **Slack_Webhook**, URL = your **full** Slack incoming-webhook URL (the `https://hooks.slack.com/services/…` one from your `ui/demo.env`), link the External Credential, **uncheck "Generate Authorization Header"** → Save.
+2. Setup → **Named Credentials** → New: Label **Slack_Webhook**, URL = your **full** Slack incoming-webhook URL (the `https://hooks.slack.com/services/…` one from your `../ui/demo.env`), link the External Credential, **uncheck "Generate Authorization Header"** → Save.
 3. Setup → **Permission Sets** → **Customer Health Admin** → **External Credential Principal Access** → add `Slack Webhook Ext Cred - SlackWebhook`.
 (Without this, Slack silently no-ops — the bell + email still fire, so the demo never breaks.)
 

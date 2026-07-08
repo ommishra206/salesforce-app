@@ -8,7 +8,7 @@ Developer Edition org.
 own org** — no cross-customer visibility inside an install. The console has two tabs:
 **My Org** (single-tenant — what a real customer's admin sees and configures) and
 **Portfolio** (the vendor's own internal Customer Success view, never seen by a
-customer). See `../DEMO_SALESFORCE.md` for the full reasoning.
+customer). See [`DEMO.md`](DEMO.md) for the full reasoning.
 
 ## Deploy
 ```bash
@@ -44,7 +44,7 @@ sf org open --target-org healthdev --path lightning/app/Customer_Health
   scale, and dark-mode support instead of fighting it
   - `customerHealthConsole` — the container: a `lightning-tabset` with My Org + Portfolio
   - `healthMyOrg` — single-tenant console (config display, manual scan, automation toggle, pending approvals, routing matrix, other apps)
-  - `healthApprovals` — the real Approve/Reject list plus a Recent Decisions history, embedded inside My Org (not Slack — see DEMO_SALESFORCE.md Q&A for why)
+  - `healthApprovals` — the real Approve/Reject list plus a Recent Decisions history, embedded inside My Org (not Slack — see DEMO.md Q&A for why)
   - `healthRoutingMatrix` — a category-grouped permissions grid: one card per category, one row per severity, one labeled `lightning-input type="toggle"` column per channel, and a live "N of 9 routed" summary badge per category
   - `healthChannels` — the "Other Apps" list + add form: Save/Test/Enable/Remove against `Health_Channel__c`
   - `healthAdmin` — the Portfolio view (unchanged): cross-customer comparison for internal ops
@@ -97,6 +97,7 @@ API, but that's meaningfully more complexity for one Setup click saved.
 For an org-wide channel driven by config instead of a per-row admin UI, `Webhook_Credential_Name__c` + `GenericWebhookNotifier` (Custom Metadata + a real Named Credential) is still available — see `HealthAlertDispatcher`.
 
 ## Finish setup + demo
-See [`../DEMO_SALESFORCE.md`](../DEMO_SALESFORCE.md) for email/Slack config, the
-Agentforce Studio agent build, and the end-to-end demo script.
-Full research + verified build/deploy playbook: [`../SALESFORCE_DEPLOY_PLAYBOOK.md`](../SALESFORCE_DEPLOY_PLAYBOOK.md).
+See [`DEMO.md`](DEMO.md) for the full build journey, one-time org setup (email/Slack/
+Agentforce), the end-to-end speaker-note demo script, and anticipated interviewer Q&A —
+everything Salesforce-specific in one place.
+Original pre-build feasibility research: [`../SALESFORCE_DEPLOY_PLAYBOOK.md`](../SALESFORCE_DEPLOY_PLAYBOOK.md) (superseded by what's actually built — kept for the research trail).
