@@ -31,6 +31,10 @@
         <apexClass>HealthRoutingService</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <externalCredentialPrincipalAccesses>
+        <externalCredentialPrincipal>SlackWebhook_Ext_Cred-SlackWebhook</externalCredentialPrincipal>
+        <enabled>true</enabled>
+    </externalCredentialPrincipalAccesses>
     <tabSettings>
         <tab>Customer_Health</tab>
         <visibility>Visible</visibility>
