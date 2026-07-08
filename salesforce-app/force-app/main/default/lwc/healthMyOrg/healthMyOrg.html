@@ -1,0 +1,70 @@
+<template>
+    <div class="myorg-shell">
+        <div class="scope-banner">
+            This is the single-tenant view — what an individual customer's own admin sees once this
+            package is installed in <strong>their</strong> org. No other customer's data is visible here.
+        </div>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Working" size="small"></lightning-spinner>
+        </template>
+
+        <div class="status-row">
+            <span class="status ok">{monitoringLabel}</span>
+            <span class={automationBadgeClass}>{automationLabel}</span>
+        </div>
+
+        <div class="channels">
+            <template for:each={channelChips} for:item="c">
+                <span key={c.id} class={c.cssClass}>{c.label}</span>
+            </template>
+        </div>
+
+        <div class="config-note">
+            Configured via Setup &gt; Custom Metadata Types &gt; Health Monitor Config &gt; Manage Records.
+            No custom edit screen needed — Salesforce's own settings UI already does this.
+        </div>
+
+        <div class="actions">
+            <lightning-button label="Run Scan Now (manual)" onclick={handleScanNow} disabled={loading}></lightning-button>
+            <template if:false={automationActive}>
+                <lightning-button variant="brand" label="Enable Automated Monitoring" onclick={handleEnable} disabled={loading}></lightning-button>
+            </template>
+            <template if:true={automationActive}>
+                <lightning-button variant="destructive-text" label="Disable Automation" onclick={handleDisable} disabled={loading}></lightning-button>
+            </template>
+        </div>
+
+        <template if:true={report}>
+            <div class="score-row">
+                <div class="score-block">
+                    <span class="score-num">{report.score}</span><span class="score-den">/100</span>
+                </div>
+                <div class={gradeClass}>{report.grade}</div>
+                <p class="orgname">{report.orgName}</p>
+            </div>
+
+            <template if:true={hasFindings}>
+                <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-m-top_small">
+                    <thead>
+                        <tr class="slds-line-height_reset">
+                            <th>Finding</th><th>Severity</th><th>Category</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template for:each={decoratedFindings} for:item="f">
+                            <tr key={f.key}>
+                                <td>
+                                    <div class="f-title">{f.title}</div>
+                                    <div class="f-desc">{f.description}</div>
+                                </td>
+                                <td><span class={f.sevClass}>{f.severity}</span></td>
+                                <td>{f.category}</td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </template>
+        </template>
+    </div>
+</template>

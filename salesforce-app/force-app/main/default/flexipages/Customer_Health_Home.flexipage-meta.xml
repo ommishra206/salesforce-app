@@ -5,8 +5,8 @@
         <type>Region</type>
         <itemInstances>
             <componentInstance>
-                <componentName>healthAdmin</componentName>
-                <identifier>healthAdmin1</identifier>
+                <componentName>customerHealthConsole</componentName>
+                <identifier>customerHealthConsole1</identifier>
             </componentInstance>
         </itemInstances>
     </flexiPageRegions>

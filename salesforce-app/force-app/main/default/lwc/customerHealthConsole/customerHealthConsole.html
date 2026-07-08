@@ -1,0 +1,20 @@
+<template>
+    <lightning-card title="Customer Health Agent" icon-name="custom:custom63">
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+            <p class="intro">
+                Headless monitoring, configured once. <strong>My Org</strong> is what a customer's own
+                admin sees after installing this package — their org only. <strong>Portfolio</strong> is
+                our own internal Customer Success view across every customer we monitor — a customer
+                never sees this tab, and it never sees a customer's own credentials or destinations.
+            </p>
+            <lightning-tabset variant="default">
+                <lightning-tab label="My Org">
+                    <c-health-my-org></c-health-my-org>
+                </lightning-tab>
+                <lightning-tab label="Portfolio — Internal (Customer Success)">
+                    <c-health-admin></c-health-admin>
+                </lightning-tab>
+            </lightning-tabset>
+        </div>
+    </lightning-card>
+</template>

@@ -6,15 +6,26 @@
 
 ---
 
+## The actor model (read this before you demo)
+
+This package is built the way real Salesforce security/health vendors ship (AppOmni, Own Company, Odaseva, Salesforce's own Security Center): **installed once inside each customer's own org**, watching *that org only*. There is no cross-customer visibility inside an install — that would be a data-isolation violation. The console reflects this with **two tabs, not a dropdown pretending to be one screen**:
+
+| Tab | Audience | What it shows |
+|---|---|---|
+| **My Org** | The customer's own admin, after installing this package in their org | Only their own org — no other customer, ever. Config + automation live here. |
+| **Portfolio — Internal (Customer Success)** | The *vendor's* own internal CS/ops team, in the vendor's *own* separate system | Cross-customer comparison (GreenField / RedAlert / BigCo) — a customer never sees this. |
+
 ## What's deployed (already live in your org)
 
 | Component | What it is |
 |---|---|
-| **Customer Health** app + tab (`healthAdmin` LWC) | The admin console — pick an org, run a scan, see score/findings, push alerts |
+| **Customer Health** app + tab (`customerHealthConsole` LWC, two tabs) | **My Org** (`healthMyOrg`) — single-tenant, config + automation. **Portfolio** (`healthAdmin`, unchanged) — the vendor's internal cross-customer view. |
+| **Health_Monitor_Config\_\_mdt** (Custom Metadata Type) | This org's own settings: monitoring on/off, cadence, min severity, which channels fire, alert email. Editable natively via Setup, or read-only display in My Org. |
+| **HealthMonitoringAdmin** (Apex) | My Org's backend: read config, run a manual scan, turn automation on/off (real `System.schedule`) |
 | **HealthScanService** (Apex) | Your Python scoring engine, ported. 4 weighted categories, deterministic personas |
 | **HealthScanAction** (`@InvocableMethod`) | The single action an **Agentforce agent** and a **Flow** both call |
-| **HealthAlertDispatcher** | Native delivery: Custom Notification + Email + Slack |
-| **HealthScanSchedule** (Schedulable) | The cadence (daily 6 AM) |
+| **HealthAlertDispatcher** | Native delivery: Custom Notification + Email + Slack — now gated by the config (only fires the channels the admin enabled) |
+| **HealthScanSchedule** (Schedulable) | **The real automation.** Re-reads the config on every run — flip monitoring off, or change channels, and it takes effect on the next run with no redeploy. This is also the answer to "how does this scale": Salesforce caps an org at 100 scheduled jobs, so you can't have one job per customer even at n=1 — the only pattern that scales is one lightweight job that checks its own config and acts accordingly. |
 | **Customer_Health_Alert** Custom Notification Type | The in-app/mobile bell channel |
 
 **Your org's real numbers (verified live):**
@@ -79,16 +90,25 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 ### Beat 0 · Problem — *talk only*
 > "Enterprise Salesforce orgs don't fail loudly — they drift. A dormant admin keeps access, a permission set quietly hands out Modify-All-Data, the API creeps toward its ceiling. Nobody notices, because the one person who could — the admin — has no time to open a dashboard. So I built the opposite of a dashboard: a headless agent that watches continuously, pushes findings to where admins already work, and acts within guardrails. And it's not a mockup — it's running in this Salesforce org right now."
 
-### Beat 1 · The console — *App Launcher → Customer Health*
-*[Open App Launcher → "Customer Health". The LWC loads with RedAlert selected.]*
-> "This is the one screen an admin ever needs — and even this is optional. Here's RedAlert Corp: **twelve and a half out of a hundred. An F. Critical.** Seven critical findings — dormant admins, a permission set granting Modify-All-Data to twelve people unused for 195 days, the API at 87%. Same engine scores GreenField a clean 100, and BigCo a 48 — a D. Same detectors, different verdicts, because health means something different per segment."
-*[Switch the picker to GreenField (100/A) and back to RedAlert to show the contrast.]*
+### Beat 1 · My Org — *App Launcher → Customer Health → "My Org" tab* — the automation answer
+*[Open App Launcher → "Customer Health". Land on the "My Org" tab — no dropdown, deliberately.]*
+> "This is what ships when a customer installs this package in their own org. No dropdown, no other customer visible — just this org. Settings are configured once, natively — Setup, Custom Metadata Types, Health Monitor Config — cadence, minimum severity, which channels fire, the alert address. I'm not reinventing Salesforce's own settings UI."
+*[Click "Run Scan Now" — shows RedAlert's score: 12.5 / F / CRITICAL, 7 findings, live from Apex.]*
+> "That's a manual check. But the whole point of headless is I shouldn't have to click that ever again."
+*[Click "Enable Automated Monitoring."]*
+> "One click — and now watch: it just called `System.schedule` for real."
+*[Switch to Setup → Scheduled Jobs (or Apex Classes → Scheduled Jobs) — show "Health Monitor - Automated," State: Waiting, next fire time tomorrow 6 AM.]*
+> "That's a real, native Salesforce scheduled job, reading this org's own config every single time it runs. If I flip monitoring off in Setup right now, the next run just skips — no redeploy, no code change. This is genuinely headless from this point forward."
 
-### Beat 2 · Push — *click "Push findings now"*
+### Beat 2 · Portfolio — *click the "Portfolio — Internal (Customer Success)" tab*
+*[Click the second tab. Explicitly name the audience shift.]*
+> "Switching audiences — this tab is *not* something a customer ever sees. This is our own internal Customer Success view, across every customer we monitor."
+*[Point at the dropdown: GreenField 100/A, RedAlert 12.5/F, BigCo 47.9/D.]*
+> "Same detection engine, three different customers, three different verdicts — because health means something different per segment. A retailer's 94 would get someone at a bank fired."
 *[Click "Push findings now."]*
-> "Watch what happens with one click — no dashboard, the findings go to where people already are."
+> "And I can still trigger a push manually from here — say, ahead of a renewal call."
 *[Point to the bell 🔔 in the top nav — a Custom Notification appears. Then show your inbox — the email digest arrives.]*
-> "A native Salesforce notification just hit the bell and mobile. An email digest landed in the inbox. If Slack's wired, it posted there too. That's the whole thesis — the value arrived without anyone logging in to look for it."
+> "A native Salesforce notification just hit the bell and mobile. An email digest landed in the inbox. That's the whole thesis — the value arrived without anyone logging in to look for it. The difference from Beat 1: that push was manual, from an internal ops view. What I just showed you in My Org happens **automatically**, forever, for the customer, without either of us touching it again."
 
 ### Beat 3 · The agent — *Agentforce* — ✅ verified live
 *[Open Agent Builder → Customer Health Agent → Conversation Preview. The left "This Subagent's Actions" trace panel shows the reasoning if you expand it — a great visual: Subagent Selected → Reasoning: Action Selection → Action Launched → Input/Output JSON.]*
@@ -96,13 +116,11 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 *[Type: **"Run a health scan for RedAlert Corp."**]*
 > "— and watch the trace: it selects the Customer Health subagent, decides to call my action, launches it with `{orgPersona: RedAlert}`, and gets back real JSON from my Apex — score 12.5, status CRITICAL. Then it reports: twelve and a half, an F, seven critical findings, and it tells me an alert was sent — because I told it to say that when status is CRITICAL. The agent is the brain; the action is the hands; and notice the honest architecture — Agentforce doesn't wake itself up, it's *invoked*. The cadence lives in a scheduled Apex job."
 
-### Beat 4 · Trust + cadence — *talk, optionally show Scheduled Jobs*
-> "Every action is scoped to blast radius. Tier 1 — zero risk, like flagging a finding — it just does it and logs it. Tier 2 — reversible but needs context, like deactivating a dormant admin — it proposes and waits for a human. Tier 3 — irreversible, like an org-wide sharing change — it only recommends. And the cadence is a scheduled Apex job —"
-*[Setup → Scheduled Jobs → show "Daily Health Scan" if you ran the schedule script.]*
-> "— so this runs every morning before the admin's first coffee, whether anyone's watching or not."
+### Beat 4 · Trust + cadence — *talk, you already showed Scheduled Jobs in Beat 1*
+> "Every action is scoped to blast radius. Tier 1 — zero risk, like flagging a finding — it just does it and logs it. Tier 2 — reversible but needs context, like deactivating a dormant admin — it proposes and waits for a human. Tier 3 — irreversible, like an org-wide sharing change — it only recommends. And you already saw the cadence — that 'Health Monitor - Automated' job in Setup — so this runs every morning before the admin's first coffee, whether anyone's watching or not, and it re-checks its own config every time so an admin's changes take effect immediately."
 
 ### Beat 5 · Scale + close — *talk*
-> "This is one org. At fifty thousand, each scans in isolation, on a jittered schedule, inside its own API budget so we never burn a customer's quota. The per-segment weights become profiles applied at onboarding. And the close is the whole point: we didn't build a better dashboard for a problem nobody had. We built the thing that means you never needed one — and it already ran, in this org, while we were talking about it."
+> "This is one org. Here's the part that isn't obvious: Salesforce caps you at a hundred scheduled Apex jobs per org — so at fifty thousand customers, you can't have one job per customer even in principle. The only pattern that scales is exactly what I just showed: one lightweight job per org, reading its own config, acting only if it's due. Each org scans in isolation, on a jittered schedule, inside its own API budget so we never burn a customer's quota. The per-segment weights become profiles applied at onboarding. And the close is the whole point: we didn't build a better dashboard for a problem nobody had. We built the thing that means you never needed one — and it already ran, in this org, while we were talking about it."
 
 ---
 
@@ -111,17 +129,22 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 - **Slack silent** → Named Credential not set (step B). Bell + email still work; say "Slack's a Named-Credential config step" and move on.
 - **Agent errors / Agentforce unavailable** → switch to the Flow that calls the same action, or just run the scan from the console (Beat 1–2). The action is identical.
 - **LWC slow to load** → refresh; it calls Apex live.
+- **"Enable Automated Monitoring" seems to do nothing visible** → it's idempotent and silent-success by design; the proof is in Setup → Scheduled Jobs, not the button itself. Always have that tab pre-opened in a second browser tab before the demo.
+- **Automation was already ON from a prior run** → that's fine, even better — say "it's already running, see the next-fire time" instead of re-clicking Enable.
 
 ## Command reference (from `salesforce-app/`)
 ```bash
 sf org open --target-org healthdev --path lightning/app/Customer_Health   # open the app
 sf apex run --file scripts/run-scan.apex --target-org healthdev           # scan + dispatch (RedAlert)
-sf apex run --file scripts/schedule-scan.apex --target-org healthdev       # schedule daily 6 AM
-sf apex run test --class-names HealthScanServiceTest --code-coverage --synchronous --target-org healthdev
+sf apex run test --test-level RunLocalTests --code-coverage --wait 5 --target-org healthdev
+sf data query --query "SELECT CronJobDetail.Name, NextFireTime, State FROM CronTrigger WHERE CronJobDetail.Name = 'Health Monitor - Automated'" --target-org healthdev
 sf project deploy start --source-dir force-app --target-org healthdev      # redeploy after edits
 ```
 
 ## Q&A you'll get
 - **"Is this scanning a real org?"** — "The scoring, delivery, scheduling, agent, and UI are all real Salesforce mechanics running in this org. The scanned *dataset* is deterministic mock personas modeled on real metadata shapes — swapping that for live Tooling/Metadata API queries is the productionization step, not the prototype."
 - **"Why Agentforce and not just Apex?"** — "Apex is the deterministic engine. Agentforce adds the natural-language layer and the planner that decides when to act — and it's governed by the Einstein Trust Layer. But I kept the action reusable, so a Flow drives the exact same logic if a customer isn't on Agentforce."
+- **"Wait — is RedAlert Corp a customer, or is it your own org with a weird name?"** — "It's a hypothetical *customer* of ours — a company that installed this package in their own org. GreenField and BigCo are two other, completely separate customers. RedAlert's admin never sees BigCo's data — that's why there are two tabs: My Org, which is single-tenant and is what actually ships; and Portfolio, our own internal Customer Success view across customers, which a customer never sees."
+- **"How does an admin turn this on without knowing Apex?"** — "Two ways, both native. For settings — cadence, channels, thresholds — Setup's own Custom Metadata Types editor, zero code. For automation, one button in the My Org console that calls `System.schedule` under the hood — I can show you the real job it creates in Setup → Scheduled Jobs. No anonymous Apex, no developer required, ever."
+- **"You said this scales to 50,000 orgs — how, mechanically?"** — "Salesforce hard-caps you at 100 scheduled Apex jobs per org. You cannot have one job per customer, even conceptually. The only pattern that scales is the one I built: a single lightweight job per installed org that reads its own config on every run and only acts if it's due. That's not a future optimization — it's the only architecture the platform allows."
 - **"Where does an admin configure this?"** — "A managed-package app — the same pattern Salesforce ships Backup and Security Center with — driving native primitives (Scheduled Flow/Apex, Named Credentials, Custom Notifications) with Agentforce as the brain. No single native Setup node owns cross-signal, push-first, action-taking health monitoring — that's the wedge."

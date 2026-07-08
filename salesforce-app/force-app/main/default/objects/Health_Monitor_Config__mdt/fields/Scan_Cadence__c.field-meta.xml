@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Scan_Cadence__c</fullName>
+    <label>Scan Cadence</label>
+    <type>Text</type>
+    <length>20</length>
+    <description>How often the automated scan runs: Daily, Weekly, or Hourly. Used to build the cron expression when automation is enabled.</description>
+</CustomField>

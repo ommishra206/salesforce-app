@@ -23,6 +23,10 @@
         <apexClass>HealthScanSchedule</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>HealthMonitoringAdmin</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <tabSettings>
         <tab>Customer_Health</tab>
         <visibility>Visible</visibility>
