@@ -109,7 +109,7 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 5. **Activate** the agent.
 6. Sanity-check headless invocation from the CLI: `sf agent preview --target-org healthdev` (or use the Builder's Conversation Preview).
 
-> **Fallback if Agentforce misbehaves:** build a 2-step **Autolaunched Flow** that calls the same "Run Customer Health Scan" Apex action — identical action, no AI dependency. You can demo that instead and the story holds.
+> **Fallback if Agentforce misbehaves:** don't build anything live — **Health Scan (Flow)** already exists and is deployed (Setup ▸ Flows ▸ *Health Scan (Flow)* ▸ Run). Same "Run Customer Health Scan" Apex action, identical logic, no AI dependency. You can demo that instead and the story holds.
 
 ---
 
@@ -180,7 +180,7 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 ## If it fights back
 - **Email didn't arrive** → Deliverability isn't "All email" (setup step A). The bell notification still fired — lead with that.
 - **Slack silent** → Named Credential not set (step B). Bell + email still work; say "Slack's a Named-Credential config step" and move on.
-- **Agent errors / Agentforce unavailable** → switch to the Flow that calls the same action, or just run the scan from the console (Beat 2). The action is identical.
+- **Agent errors / Agentforce unavailable** → switch to **Health Scan (Flow)** (Setup ▸ Flows), or just run the scan from the console (Beat 2). The action is identical.
 - **LWC slow to load** → refresh; it calls Apex live.
 - **Automation status still shows "Not scheduled" right after a Setup Save** → the CMDT write is an async Metadata-API deploy (a few seconds); the schedule itself reconciles synchronously on Save. Refresh the My Org tab. Ground truth is Setup → Scheduled Jobs — keep that tab pre-opened.
 - **Automation was already ON from a prior run** → that's fine, even better — say "it's already running, see the next-fire time" instead of re-clicking Enable.

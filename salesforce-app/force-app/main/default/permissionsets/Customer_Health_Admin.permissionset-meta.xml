@@ -3,6 +3,10 @@
     <label>Customer Health Admin</label>
     <description>Access to the Customer Health Agent app, tab, and Apex.</description>
     <hasActivationRequired>false</hasActivationRequired>
+    <flowAccesses>
+        <flow>Health_Scan_Flow</flow>
+        <enabled>true</enabled>
+    </flowAccesses>
     <classAccesses>
         <apexClass>HealthScanService</apexClass>
         <enabled>true</enabled>
