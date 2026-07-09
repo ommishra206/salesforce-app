@@ -6,13 +6,6 @@ import enableAutomatedMonitoring from '@salesforce/apex/HealthMonitoringAdmin.en
 import disableAutomatedMonitoring from '@salesforce/apex/HealthMonitoringAdmin.disableAutomatedMonitoring';
 import scanMyOrg from '@salesforce/apex/HealthMonitoringAdmin.scanMyOrg';
 
-const CHANNEL_META = [
-    { id: 'slack', field: 'Slack_Enabled__c', label: 'Slack', icon: 'utility:chat' },
-    { id: 'email', field: 'Email_Enabled__c', label: 'Email', icon: 'utility:email' },
-    { id: 'notif', field: 'Notification_Enabled__c', label: 'Notification', icon: 'utility:notification' },
-    { id: 'webhook', field: 'Webhook_Enabled__c', label: 'Other apps (webhook)', icon: 'utility:apps' }
-];
-
 /**
  * "My Org" — the single-tenant admin console. This is what ships to a customer once
  * this package is installed in THEIR org: no dropdown, no other customers, just this
@@ -24,7 +17,6 @@ export default class HealthMyOrg extends LightningElement {
     @track config;
     @track automation;
     @track report;
-    @track dispatchSummary;
     @track loading = false;
 
     connectedCallback() {
@@ -49,7 +41,6 @@ export default class HealthMyOrg extends LightningElement {
         try {
             const result = await scanMyOrg();
             this.report = result.report;
-            this.dispatchSummary = result.dispatch;
             this.toast(
                 'Scan complete — pushed live',
                 `${this.report.orgName}: ${this.report.score}/100 (${this.report.grade}). ${result.dispatch.message}`,
@@ -72,7 +63,10 @@ export default class HealthMyOrg extends LightningElement {
         this.loading = true;
         try {
             this.automation = await enableAutomatedMonitoring();
-            this.toast('Automated monitoring is ON', `Next run: ${this.formatDate(this.automation.nextFireTime)}. No further action needed.`, 'success');
+            const msg = this.monitoringActive
+                ? `Next run: ${this.formatDate(this.automation.nextFireTime)}. No further action needed.`
+                : `Scheduled for ${this.formatDate(this.automation.nextFireTime)}, but the master switch reads "Monitoring Blocked" — runs will skip until you allow monitoring in Setup.`;
+            this.toast('Automated monitoring is ON', msg, this.monitoringActive ? 'success' : 'warning');
         } catch (e) {
             this.toast('Couldn’t enable automation', this.err(e), 'error');
         } finally {
@@ -120,18 +114,11 @@ export default class HealthMyOrg extends LightningElement {
             ? `Running automatically — next scan ${this.formatDate(this.automation.nextFireTime)}`
             : 'Not scheduled — only runs when you click Run Scan Now';
     }
-    get channels() {
-        if (!this.config) return [];
-        return CHANNEL_META.map((c) => ({
-            ...c,
-            on: !!this.config[c.field],
-            badgeClass: 'slds-badge ' + (this.config[c.field] ? 'slds-theme_success' : 'slds-badge_lightest')
-        }));
-    }
     get gradeBadgeClass() {
         const g = this.report && this.report.grade;
         const theme = g === 'A' || g === 'B' ? 'slds-theme_success' : g === 'C' || g === 'D' ? 'slds-theme_warning' : 'slds-theme_error';
-        return 'slds-badge slds-badge_lightest slds-text-heading_medium ' + theme;
+        // No slds-badge_lightest here — it would fight the theme color and wash out the grade.
+        return 'slds-badge slds-text-heading_medium ' + theme;
     }
     get hasFindings() {
         return this.report && this.report.findings && this.report.findings.length > 0;

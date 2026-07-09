@@ -14,10 +14,14 @@ public with sharing class HealthApprovalService {
      *  Tier-2 finding that doesn't already have a pending approval — safe to call
      *  repeatedly without creating duplicates. */
     public static void syncApprovals(List<HealthScanService.Finding> findings, String persona) {
+        // Dedup against ALL prior approvals for this persona — pending AND decided — so
+        // a finding a human already approved/rejected doesn't get re-created as Pending
+        // on every subsequent scan (the mock findings are deterministic, so it would
+        // otherwise re-nag forever).
         Set<String> existingTitles = new Set<String>();
         for (Health_Approval__c a : [
             SELECT Finding_Title__c FROM Health_Approval__c
-            WHERE Org_Persona__c = :persona AND Status__c = :STATUS_PENDING
+            WHERE Org_Persona__c = :persona
         ]) {
             existingTitles.add(a.Finding_Title__c);
         }
@@ -42,7 +46,10 @@ public with sharing class HealthApprovalService {
         }
     }
 
-    @AuraEnabled(cacheable=true)
+    // NOT cacheable: the console re-reads this immediately after decide() (a DML write),
+    // so a cacheable read would return the stale pre-decision list and the approved item
+    // would appear to never leave the queue.
+    @AuraEnabled
     public static List<Health_Approval__c> getPendingApprovals() {
         return [
             SELECT Id, Name, Finding_Title__c, Finding_Description__c, Category__c,
@@ -59,6 +66,12 @@ public with sharing class HealthApprovalService {
      *  prototype's guardrail is the decision + audit trail, not the remediation. */
     @AuraEnabled
     public static void decide(Id approvalId, String status) {
+        if (approvalId == null) {
+            throw new AuraHandledException('No approval was specified.');
+        }
+        if (status != 'Approved' && status != 'Rejected') {
+            throw new AuraHandledException('Decision must be Approved or Rejected.');
+        }
         update new Health_Approval__c(
             Id = approvalId,
             Status__c = status,
@@ -70,7 +83,9 @@ public with sharing class HealthApprovalService {
     /** The other half of the approval journey: what happened after you clicked.
      *  Answers "did my decision actually get recorded, by whom, when" — the real
      *  audit trail, visible in the same console you approved from. */
-    @AuraEnabled(cacheable=true)
+    // NOT cacheable — see getPendingApprovals; this is re-read right after decide() so
+    // the just-decided item must appear immediately.
+    @AuraEnabled
     public static List<Health_Approval__c> getRecentDecisions() {
         return [
             SELECT Id, Name, Finding_Title__c, Category__c, Severity__c,

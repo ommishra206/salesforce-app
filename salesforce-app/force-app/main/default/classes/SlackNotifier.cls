@@ -13,8 +13,13 @@ public with sharing class SlackNotifier implements Queueable, Database.AllowsCal
 
     public void execute(QueueableContext ctx) {
         try {
+            // Prefer a console-set override URL (Health_Overrides__c) if present, so an
+            // admin can rotate the Slack webhook from the UI; otherwise the secure
+            // Named Credential. The hooks.slack.com Remote Site Setting authorizes the
+            // raw-URL path.
+            String overrideUrl = HealthChannelService.effectiveSlackWebhookUrl();
             HttpRequest req = new HttpRequest();
-            req.setEndpoint('callout:Slack_Webhook');
+            req.setEndpoint(String.isNotBlank(overrideUrl) ? overrideUrl : 'callout:Slack_Webhook');
             req.setMethod('POST');
             req.setHeader('Content-Type', 'application/json');
             req.setBody(JSON.serialize(new Map<String, Object>{ 'text' => text }));

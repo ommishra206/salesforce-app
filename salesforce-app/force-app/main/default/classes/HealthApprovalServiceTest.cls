@@ -1,6 +1,36 @@
 @IsTest
 private class HealthApprovalServiceTest {
 
+    @IsTest static void decidedFindingsAreNotReCreatedOnNextScan() {
+        HealthScanService.Report r = HealthScanService.scan('RedAlert');
+        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        List<Health_Approval__c> pending = HealthApprovalService.getPendingApprovals();
+        System.assert(!pending.isEmpty(), 'RedAlert has tier-2 findings');
+
+        HealthApprovalService.decide(pending[0].Id, 'Approved');
+        Integer pendingAfterDecision = HealthApprovalService.getPendingApprovals().size();
+
+        Test.startTest();
+        HealthApprovalService.syncApprovals(r.findings, 'RedAlert'); // the 6 AM job runs again
+        Test.stopTest();
+
+        System.assertEquals(pendingAfterDecision, HealthApprovalService.getPendingApprovals().size(),
+            'a decided finding must NOT come back as Pending on the next scan');
+    }
+
+    @IsTest static void decideRejectsInvalidStatus() {
+        HealthScanService.Report r = HealthScanService.scan('RedAlert');
+        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        Id someId = HealthApprovalService.getPendingApprovals()[0].Id;
+        Boolean threw = false;
+        try {
+            HealthApprovalService.decide(someId, 'Maybe');
+        } catch (Exception e) {
+            threw = true;
+        }
+        System.assert(threw, 'decide() must reject a status other than Approved/Rejected');
+    }
+
     @IsTest static void syncCreatesOnePendingApprovalPerTierTwoFinding() {
         HealthScanService.Report r = HealthScanService.scan('RedAlert');
         Integer tier2Count = 0;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Alert_Email__c</fullName>
+    <label>Alert Email</label>
+    <type>Text</type>
+    <length>255</length>
+    <description>Overrides Health_Monitor_Config__mdt.Alert_Email__c at runtime. When set, scan digests go here; blank falls back to the Custom Metadata value.</description>
+</CustomField>

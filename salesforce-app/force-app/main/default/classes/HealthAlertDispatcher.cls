@@ -41,10 +41,12 @@ public with sharing class HealthAlertDispatcher {
      *  and it fires the same JSON payload, no new Apex per destination. */
     public static DispatchResult dispatchWithConfig(HealthScanService.Report rpt, Health_Monitor_Config__mdt cfg) {
         if (cfg == null) {
-            return doDispatch(rpt, null, true, true, true, false, false, null);
+            return doDispatch(rpt, HealthChannelService.effectiveAlertEmail(null), true, true, true, false, false, null);
         }
+        // Prefer the runtime email override (editable from the console) over the CMDT value.
+        String emailTo = HealthChannelService.effectiveAlertEmail(cfg.Alert_Email__c);
         return doDispatch(
-            rpt, cfg.Alert_Email__c, cfg.Notification_Enabled__c, cfg.Email_Enabled__c, cfg.Slack_Enabled__c,
+            rpt, emailTo, cfg.Notification_Enabled__c, cfg.Email_Enabled__c, cfg.Slack_Enabled__c,
             true, cfg.Webhook_Enabled__c, cfg.Webhook_Credential_Name__c
         );
     }
@@ -52,12 +54,27 @@ public with sharing class HealthAlertDispatcher {
     static DispatchResult doDispatch(HealthScanService.Report rpt, String emailTo, Boolean notifOn, Boolean emailOn, Boolean slackOn, Boolean useRoutingMatrix, Boolean webhookOn, String webhookCredentialName) {
         DispatchResult out = new DispatchResult();
         List<String> notes = new List<String>();
+
+        // The routing matrix applies only when requested AND at least one rule exists.
+        // With no rules seeded (fresh install), every finding routes everywhere — the
+        // matrix is an opt-in refinement, never a silent all-off gate that would mute
+        // every channel. When active, ALL THREE channels honor it (not just email).
+        Map<String, Health_Routing_Rule__c> ruleMap = HealthRoutingService.getRuleMap();
+        Boolean matrixActive = (useRoutingMatrix == true) && !ruleMap.isEmpty();
+
+        List<HealthScanService.Finding> notifFindings = prioritized(
+            matrixActive ? findingsRoutedTo(ruleMap, rpt.findings, 'notification') : rpt.findings);
         List<HealthScanService.Finding> emailFindings = prioritized(
-            useRoutingMatrix == true ? findingsRoutedTo(rpt.findings, 'email') : rpt.findings
-        );
+            matrixActive ? findingsRoutedTo(ruleMap, rpt.findings, 'email') : rpt.findings);
+        List<HealthScanService.Finding> slackFindings = prioritized(
+            matrixActive ? findingsRoutedTo(ruleMap, rpt.findings, 'slack') : rpt.findings);
 
         // 1) Custom Notification (bell + mobile) — in-app, no external dependency
-        if (notifOn == true) {
+        if (notifOn != true) {
+            notes.add('notification skipped (disabled in config)');
+        } else if (matrixActive && notifFindings.isEmpty()) {
+            notes.add('notification skipped (nothing routes here)');
+        } else {
             try {
                 List<CustomNotificationType> types = [
                     SELECT Id FROM CustomNotificationType WHERE DeveloperName = :NOTIF_TYPE LIMIT 1
@@ -66,7 +83,7 @@ public with sharing class HealthAlertDispatcher {
                     Messaging.CustomNotification n = new Messaging.CustomNotification();
                     n.setNotificationTypeId(types[0].Id);
                     n.setTitle('Health ' + rpt.grade + ' — ' + rpt.orgName);
-                    n.setBody(rpt.criticalCount + ' critical finding(s). Score ' + rpt.score + '/100 (' + rpt.status + ').');
+                    n.setBody(countSeverity(notifFindings, 'critical') + ' critical finding(s). Score ' + rpt.score + '/100 (' + rpt.status + ').');
                     n.setTargetId(UserInfo.getUserId());
                     n.send(new Set<String>{ UserInfo.getUserId() });
                     out.notificationSent = true;
@@ -77,12 +94,14 @@ public with sharing class HealthAlertDispatcher {
             } catch (Exception e) {
                 notes.add('notification error: ' + e.getMessage());
             }
-        } else {
-            notes.add('notification skipped (disabled in config)');
         }
 
         // 2) Email
-        if (emailOn == true) {
+        if (emailOn != true) {
+            notes.add('email skipped (disabled in config)');
+        } else if (matrixActive && emailFindings.isEmpty()) {
+            notes.add('email skipped (nothing routes here)');
+        } else {
             try {
                 String to = String.isBlank(emailTo) ? UserInfo.getUserEmail() : emailTo;
                 Messaging.SingleEmailMessage m = new Messaging.SingleEmailMessage();
@@ -98,23 +117,23 @@ public with sharing class HealthAlertDispatcher {
             } catch (Exception e) {
                 notes.add('email error (check Deliverability = All email): ' + e.getMessage());
             }
-        } else {
-            notes.add('email skipped (disabled in config)');
         }
 
         // 3) Slack — async callout via Named Credential
-        if (slackOn == true) {
+        if (slackOn != true) {
+            notes.add('slack skipped (disabled in config)');
+        } else if (matrixActive && slackFindings.isEmpty()) {
+            notes.add('slack skipped (nothing routes here)');
+        } else {
             try {
                 if (!Test.isRunningTest()) {
-                    System.enqueueJob(new SlackNotifier(buildSlackText(rpt)));
+                    System.enqueueJob(new SlackNotifier(buildSlackText(rpt, slackFindings)));
                 }
                 out.slackQueued = true;
                 notes.add('slack callout enqueued');
             } catch (Exception e) {
                 notes.add('slack enqueue error: ' + e.getMessage());
             }
-        } else {
-            notes.add('slack skipped (disabled in config)');
         }
 
         // 4) Generic webhook — "other apps" (Teams, PagerDuty, ServiceNow, a SIEM, etc.)
@@ -164,13 +183,24 @@ public with sharing class HealthAlertDispatcher {
             'criticalCount' => rpt.criticalCount,
             'warningCount' => rpt.warningCount,
             'infoCount' => rpt.infoCount,
-            'summary' => rpt.summary
+            'summary' => rpt.summary,
+            'reviewUrl' => consoleUrl()
         };
     }
 
+    /** Deep link into the Customer Health app so every push is a one-click CTA to
+     *  review and act in Salesforce — the system of record — rather than trying to
+     *  approve/reject from a chat message. Null-safe (org domain may be unavailable). */
+    static String consoleUrl() {
+        try {
+            return URL.getOrgDomainUrl().toExternalForm() + '/lightning/app/Customer_Health';
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** Which findings the routing matrix (Health_Routing_Rule__c) permits onto this channel. */
-    static List<HealthScanService.Finding> findingsRoutedTo(List<HealthScanService.Finding> findings, String channel) {
-        Map<String, Health_Routing_Rule__c> ruleMap = HealthRoutingService.getRuleMap();
+    static List<HealthScanService.Finding> findingsRoutedTo(Map<String, Health_Routing_Rule__c> ruleMap, List<HealthScanService.Finding> findings, String channel) {
         List<HealthScanService.Finding> out = new List<HealthScanService.Finding>();
         for (HealthScanService.Finding f : findings) {
             if (HealthRoutingService.routesTo(ruleMap, f.category, f.severity, channel)) {
@@ -178,6 +208,14 @@ public with sharing class HealthAlertDispatcher {
             }
         }
         return out;
+    }
+
+    static Integer countSeverity(List<HealthScanService.Finding> findings, String severity) {
+        Integer n = 0;
+        for (HealthScanService.Finding f : findings) {
+            if (f.severity == severity) n++;
+        }
+        return n;
     }
 
     /** Critical first, then warning, then info — so "top 5" is meaningful regardless
@@ -207,14 +245,23 @@ public with sharing class HealthAlertDispatcher {
         if (shown == 0) {
             b += '  (No findings matched this email\'s routing rules for this run.)\n';
         }
+        String url = consoleUrl();
+        if (url != null) {
+            b += '\n▶ Review & act in Customer Health:\n  ' + url
+               + '\n  (Approve/Reject happens in Salesforce — the system of record — not from this email.)\n';
+        }
         b += '\nHeadless Salesforce Customer Health Agent · no dashboard login required.';
         return b;
     }
 
-    static String buildSlackText(HealthScanService.Report rpt) {
+    static String buildSlackText(HealthScanService.Report rpt, List<HealthScanService.Finding> findings) {
         String emoji = rpt.score >= 85 ? ':white_check_mark:' : (rpt.score >= 65 ? ':warning:' : ':rotating_light:');
+        String url = consoleUrl();
+        // Slack mrkdwn link — the CTA to review & decide in Salesforce, not in Slack.
+        String cta = url != null ? '\n<' + url + '|▶ Open Customer Health to review & act>' : '';
         return emoji + ' *Salesforce Health — ' + rpt.orgName + '*\n'
             + 'Score *' + rpt.score + '/100* (Grade ' + rpt.grade + ') · Status *' + rpt.status + '*\n'
-            + rpt.criticalCount + ' critical · ' + rpt.warningCount + ' warning · ' + rpt.infoCount + ' info';
+            + countSeverity(findings, 'critical') + ' critical · ' + countSeverity(findings, 'warning')
+            + ' warning · ' + countSeverity(findings, 'info') + ' info' + cta;
     }
 }

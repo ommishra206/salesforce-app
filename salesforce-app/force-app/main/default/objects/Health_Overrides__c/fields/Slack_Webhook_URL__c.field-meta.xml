@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Slack_Webhook_URL__c</fullName>
+    <label>Slack Webhook URL</label>
+    <type>Text</type>
+    <length>255</length>
+    <description>Optional console-set Slack Incoming Webhook URL. When set, SlackNotifier POSTs here directly (needs the hooks.slack.com Remote Site Setting) instead of the Slack_Webhook Named Credential. Lets an admin rotate the webhook from the UI. Security trade-off: the secret lives in this field, readable by anyone with access — the Named Credential (blank override) is the more secure default.</description>
+</CustomField>

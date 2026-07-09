@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RemoteSiteSetting xmlns="http://soap.sforce.com/2006/04/metadata">
+    <disableProtocolSecurity>false</disableProtocolSecurity>
+    <isActive>true</isActive>
+    <url>https://hooks.slack.com</url>
+    <description>Slack Incoming Webhooks. Pre-authorized so an admin can set/rotate the Slack webhook URL from the console (Health_Overrides__c) as a raw callout. The Slack_Webhook Named Credential stays the secure default when no override is set.</description>
+</RemoteSiteSetting>

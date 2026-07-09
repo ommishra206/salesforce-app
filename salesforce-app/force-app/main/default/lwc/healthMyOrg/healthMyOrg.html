@@ -36,21 +36,10 @@
                 </div>
             </div>
 
-            <p class="slds-text-title_caps slds-text-color_weak slds-m-bottom_xx-small slds-m-top_small">Channels</p>
-            <div class="slds-grid slds-wrap slds-gutters_x-small" aria-label="Delivery channels">
-                <template for:each={channels} for:item="c">
-                    <div key={c.id} class="slds-col slds-p-vertical_xx-small">
-                        <span class={c.badgeClass}>
-                            <lightning-icon icon-name={c.icon} size="xx-small" variant="inverse" class="slds-m-right_xx-small"></lightning-icon>{c.label}
-                        </span>
-                    </div>
-                </template>
-            </div>
-
             <p class="slds-text-body_small slds-text-color_weak slds-m-top_small">
-                Slack/Email/Notification/Webhook toggles and the master switch live in
-                Setup &gt; Custom Metadata Types &gt; Health Monitor Config &gt; Manage Records — Salesforce's own
-                settings UI, no custom edit screen needed. To connect a new app, use <strong>Other Apps</strong> below.
+                Delivery channels — the built-in ones (Slack, Email, in-app Notification) and any apps you add —
+                are shown together under <strong>Connected Channels</strong> below. Their on/off toggles and the
+                master switch live natively in Setup &gt; Custom Metadata Types &gt; Health Monitor Config.
             </p>
 
             <div class="slds-grid slds-gutters_x-small slds-m-top_small">
