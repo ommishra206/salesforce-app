@@ -6,5 +6,6 @@
     <formFactors>Large</formFactors>
     <tabs>Customer_Health</tabs>
     <tabs>Customer_Health_Setup</tabs>
+    <tabs>Health_Approval__c</tabs>
     <description>Headless Customer Health Agent — admin configuration and audit console.</description>
 </CustomApplication>

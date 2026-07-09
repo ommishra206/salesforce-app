@@ -185,8 +185,8 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 - **`Health_Overrides__c`** — Hierarchy Custom Setting; runtime-writable overrides (alert email, Slack URL) for values whose canonical home is CMDT.
 
 ### 5.4 Platform metadata
-- **`applications/Customer_Health.app-meta.xml`** — the Lightning app (two tabs: the console + Setup).
-- **`tabs/Customer_Health.tab-meta.xml`** — the console tab. **`tabs/Customer_Health_Setup.tab-meta.xml`** — the Setup tab.
+- **`applications/Customer_Health.app-meta.xml`** — the Lightning app (three tabs: the console, Setup, and the raw `Health_Approval__c` object tab).
+- **`tabs/Customer_Health.tab-meta.xml`** — the console tab. **`tabs/Customer_Health_Setup.tab-meta.xml`** — the Setup tab. **`tabs/Health_Approval__c.tab-meta.xml`** — a native object tab (list views, standard record UI) over the same `Health_Approval__c` records the `healthApprovals` LWC shows — an admin/audit convenience for browsing raw approval records directly; day-to-day Approve/Reject still happens through My Org's Pending Approvals, not this tab.
 - **`flexipages/Customer_Health_Home.flexipage-meta.xml`** — hosts `customerHealthConsole`. **`flexipages/Customer_Health_Setup.flexipage-meta.xml`** — hosts `customerHealthAgentSetup` (the Setup page; a managed-package Setup ▸ Agentforce node isn't available to an unmanaged DX project, so a dedicated App Page + tab is the standard equivalent).
 - **`permissionsets/Customer_Health_Admin.permissionset-meta.xml`** — class access, object/field perms, tab/app visibility, Slack External Credential Principal Access.
 - **`notificationtypes/Customer_Health_Alert.notiftype-meta.xml`** — the bell/mobile Custom Notification.

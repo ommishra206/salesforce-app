@@ -152,6 +152,10 @@
         <tab>Customer_Health_Setup</tab>
         <visibility>Visible</visibility>
     </tabSettings>
+    <tabSettings>
+        <tab>Health_Approval__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
     <applicationVisibilities>
         <application>Customer_Health</application>
         <visible>true</visible>
