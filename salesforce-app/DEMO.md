@@ -152,6 +152,10 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 > "Now the reasoning layer. This is a real Agentforce agent. I'll just ask it —"
 *[Type: **"Run a health scan for RedAlert Corp."**]*
 > "— and watch the trace: it selects the Customer Health subagent, decides to call my action, launches it with `{orgPersona: RedAlert}`, and gets back real JSON from my Apex — score 12.5, status CRITICAL. Then it reports: twelve and a half, an F, seven critical findings, and it tells me an alert was sent — because I told it to say that when status is CRITICAL. The agent is the brain; the action is the hands; and notice the honest architecture — Agentforce doesn't wake itself up, it's *invoked*. The cadence lives in a scheduled Apex job."
+*[Then ask: **"Scan my org."**]*
+> "And it isn't limited to the sample segments — ask it about *this* org and the same action runs a real live scan: Customer Health Platform ORG, ninety-eight, an A, healthy. Same invocable action, two modes — a live scan of the installed org, or any Portfolio segment."
+
+> **Agentforce Builder note:** the action's input now says *leave the org blank for "scan my org"*. If the Conversation Preview still asks "which org?", the action's cached snapshot is stale — either **refresh / remove+re-add** the *Run Customer Health Scan* action on the subagent, or add a Subagent **instruction**: *"When the user asks to scan 'my org' or 'this org', call Run Customer Health Scan with the org left blank — do not ask which org."* Until then, just answer **"my org"** and it runs the real scan.
 
 ### Beat 4 · Trust + cadence — *scroll My Org back up to Pending Approvals*
 > "Every action is scoped to blast radius. And I'll be precise about what 'action' means today: the prototype's action is **notify + record a governed decision** — the state-changing remediation is the deliberate next layer, not something I'd fake against synthetic data. Tier 1 — zero risk, like flagging a finding — recorded and pushed, no human needed. Tier 2 — reversible but needs context, like deactivating a dormant admin —"

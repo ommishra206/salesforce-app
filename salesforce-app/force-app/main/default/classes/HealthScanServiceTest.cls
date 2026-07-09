@@ -56,6 +56,22 @@ private class HealthScanServiceTest {
         System.assert(res[0].summary.contains('RedAlert Corp'));
     }
 
+    @IsTest static void invocableScanMyOrgHitsRealScan() {
+        // "scan my org" (blank or my-org phrasing) → REAL live scan of this org, not a mock.
+        HealthScanAction.Request blank = new HealthScanAction.Request();       // no org set
+        HealthScanAction.Request myOrg = new HealthScanAction.Request();
+        myOrg.orgPersona = 'my org';
+        Test.startTest();
+        List<HealthScanAction.Result> res = HealthScanAction.run(new List<HealthScanAction.Request>{ blank, myOrg });
+        Test.stopTest();
+        System.assertEquals(2, res.size());
+        for (HealthScanAction.Result r : res) {
+            System.assertNotEquals(null, r.summary);
+            System.assert(!r.summary.contains('RedAlert Corp'),
+                'blank / "my org" must hit the real org scan, not the RedAlert mock');
+        }
+    }
+
     @IsTest static void dispatcherRunsAllChannels() {
         Test.startTest();
         HealthAlertDispatcher.DispatchResult out = HealthAlertDispatcher.sendAlerts('RedAlert', 'demo@example.com');
