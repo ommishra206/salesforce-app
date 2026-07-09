@@ -49,13 +49,16 @@ sf org open --target-org healthdev --path lightning/app/Customer_Health
   `lightning-button-icon-stateful`, `slds-scoped-notification`, `slds-box`/`slds-media`)
   rather than bespoke CSS, so it inherits Salesforce's own visual language, spacing
   scale, and dark-mode support instead of fighting it
+  - `customerHealthAgentSetup` — the **Customer Health Setup** page (its own tab): a product-style hero (status, last scan, health score, monitoring mode, channels, automation) over seven config sections (Monitoring, Health Profile, Detection Categories, Notification Channels, Routing, Guardrails). The single source of truth for policy — reads from and saves to `Health_Monitor_Config__mdt` (via the Metadata API); no business logic lives here.
   - `customerHealthConsole` — the container: a `lightning-tabset` with My Org + Portfolio + Metrics (the latter two internal-only)
-  - `healthMyOrg` — single-tenant console (config display, manual scan, automation toggle, pending approvals, routing matrix, other apps)
+  - `healthMyOrg` — single-tenant **operational cockpit** (manual scan, pending approvals, routing matrix, other apps) plus read-only monitoring/automation status. Policy toggles all live on the Setup page now — this tab reflects config, it doesn't set it.
+  - `healthScheduler` — a reusable **read-only automation-status** card (running? cadence? next run?) embedded in both My Org and Portfolio, pointing back to the Setup page for changes. (Used to be an interactive frequency picker before the Setup page existed — moved there so there's one source of truth for policy.)
   - `healthApprovals` — the real Approve/Reject list plus a Recent Decisions history, embedded inside My Org (not Slack — see DEMO.md Q&A for why)
   - `healthRoutingMatrix` — a category-grouped permissions grid: one card per category, one row per severity, one labeled `lightning-input type="toggle"` column per channel, and a live "N of 9 routed" summary badge per category
   - `healthChannels` — the "Other Apps" list + add form: Save/Test/Enable/Remove against `Health_Channel__c`
   - `healthAdmin` — the Portfolio view (SLDS): cross-customer worst-first triage table + drill-in + push, for internal ops
   - `healthMetrics` — the Metrics tab: SLDS stat tiles for outcome + adoption/trust metrics, plus the measurement framework
+- **flows/Health_Scan_Flow.flow-meta.xml** — a real, deployed **Screen Flow**: input screen (org to scan) → Action element calling `HealthScanAction` (the same invocable Agentforce uses) → result screen (score/grade/status/critical count/summary). The literal zero-AI-dependency fallback — Setup ▸ Flows ▸ *Health Scan (Flow)* ▸ Run.
 - **flexipages / tabs / applications** — the Customer Health Lightning app
 - **permissionsets/** — `Customer_Health_Admin`
 - **notificationtypes/** — `Customer_Health_Alert` custom notification

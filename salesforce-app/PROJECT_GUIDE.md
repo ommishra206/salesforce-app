@@ -363,7 +363,7 @@ The Metrics tab is the **vendor's** view (fleet health + adoption/retention). Th
 **One-time org setup (before demoing):**
 - Setup → **Deliverability** = "All email" (new DE defaults to System-only and silently drops Apex email).
 - Slack (optional): create the `SlackWebhook_Ext_Cred` External Credential (No Auth, principal `SlackWebhook`) + `Slack_Webhook` Named Credential (URL = full webhook, uncheck "Generate Authorization Header") → grant `SlackWebhook_Ext_Cred-SlackWebhook` in the permission set (note the **hyphen** format).
-- Build the Agentforce agent (see `DEMO.md` §C — confirmed working) or use the Flow fallback.
+- Build the Agentforce agent (see `DEMO.md` §C — confirmed working) or use the **Health Scan (Flow)** fallback (Setup ▸ Flows ▸ *Health Scan (Flow)* ▸ Run — already deployed, no build step needed).
 
 **Deploy (the golden sequence — because an active scheduled job blocks redeploying its dependency chain):**
 ```bash
