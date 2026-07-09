@@ -18,15 +18,13 @@
             <lightning-spinner alternative-text="Working" size="small"></lightning-spinner>
         </template>
 
-        <!-- Status + automation -->
-        <div class="slds-box slds-box_x-small slds-m-bottom_medium">
-            <p class="slds-text-title_caps slds-text-color_weak slds-m-bottom_xx-small">Is it actually running on its own?</p>
-            <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-gutters_x-small slds-m-bottom_x-small">
-                <div class="slds-col slds-p-vertical_xx-small">
-                    <span class={automationBadgeClass}>{automationLabel}</span>
-                </div>
-            </div>
+        <!-- Automated monitoring — the shared org-level scheduler (frequency picker + on/off) -->
+        <div class="slds-m-bottom_medium">
+            <c-health-scheduler></c-health-scheduler>
+        </div>
 
+        <!-- Master switch + manual scan -->
+        <div class="slds-box slds-box_x-small slds-m-bottom_medium">
             <p class="slds-text-title_caps slds-text-color_weak slds-m-bottom_xx-small">Master switch (separate from the schedule above)</p>
             <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-gutters_x-small">
                 <div class="slds-col slds-p-vertical_xx-small">
@@ -38,39 +36,17 @@
 
             <p class="slds-text-body_small slds-text-color_weak slds-m-top_small">
                 Delivery channels — the built-in ones (Slack, Email, in-app Notification) and any apps you add —
-                are shown together under <strong>Connected Channels</strong> below. Their on/off toggles and the
-                master switch live natively in Setup &gt; Custom Metadata Types &gt; Health Monitor Config.
+                are shown together under <strong>Connected Channels</strong> below. The master switch lives
+                natively in Setup &gt; Custom Metadata Types &gt; Health Monitor Config.
             </p>
 
-            <div class="slds-grid slds-gutters_x-small slds-m-top_small">
-                <div class="slds-col slds-no-flex">
-                    <lightning-button
-                        label="Run Scan Now"
-                        icon-name="utility:refresh"
-                        onclick={handleScanNow}
-                        disabled={loading}>
-                    </lightning-button>
-                </div>
-                <div class="slds-col slds-no-flex">
-                    <template if:false={automationActive}>
-                        <lightning-button
-                            variant="brand"
-                            label="Enable Automated Monitoring"
-                            icon-name="utility:clock"
-                            onclick={handleEnable}
-                            disabled={loading}>
-                        </lightning-button>
-                    </template>
-                    <template if:true={automationActive}>
-                        <lightning-button
-                            variant="destructive-text"
-                            label="Disable Automation"
-                            icon-name="utility:pause"
-                            onclick={handleDisable}
-                            disabled={loading}>
-                        </lightning-button>
-                    </template>
-                </div>
+            <div class="slds-m-top_small">
+                <lightning-button
+                    label="Run Scan Now"
+                    icon-name="utility:refresh"
+                    onclick={handleScanNow}
+                    disabled={loading}>
+                </lightning-button>
             </div>
         </div>
 

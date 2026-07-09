@@ -50,8 +50,8 @@ private class HealthMonitoringAdminTest {
 
     @IsTest static void enableIsIdempotentAndReflectsInStatus() {
         Test.startTest();
-        HealthMonitoringAdmin.AutomationStatus first = HealthMonitoringAdmin.enableAutomatedMonitoring();
-        HealthMonitoringAdmin.AutomationStatus second = HealthMonitoringAdmin.enableAutomatedMonitoring(); // re-click: must not throw
+        HealthMonitoringAdmin.AutomationStatus first = HealthMonitoringAdmin.enableAutomatedMonitoring(null);
+        HealthMonitoringAdmin.AutomationStatus second = HealthMonitoringAdmin.enableAutomatedMonitoring(null); // re-click: must not throw
         Test.stopTest();
 
         System.assertEquals(true, first.active);
@@ -60,9 +60,25 @@ private class HealthMonitoringAdminTest {
             'reschedule should replace, not duplicate, the job');
     }
 
+    @IsTest static void chosenCadenceReschedulesWithTheRightCron() {
+        Test.startTest();
+        HealthMonitoringAdmin.AutomationStatus hourly = HealthMonitoringAdmin.enableAutomatedMonitoring('Hourly');
+        System.assertEquals('Hourly', hourly.cadence, 'status reflects the chosen frequency');
+        System.assertEquals('0 0 * * * ?', hourly.cronExpression, 'hourly cron');
+
+        // Changing the frequency reschedules the SAME single job (no duplicate).
+        HealthMonitoringAdmin.AutomationStatus weekly = HealthMonitoringAdmin.enableAutomatedMonitoring('Weekly');
+        Test.stopTest();
+        System.assertEquals('Weekly', weekly.cadence);
+        System.assertEquals('0 0 6 ? * MON', weekly.cronExpression);
+        System.assertEquals(1, [SELECT COUNT() FROM CronTrigger WHERE CronJobDetail.Name = 'Health Monitor - Automated'],
+            'changing frequency reschedules, does not duplicate');
+        System.assertEquals('Weekly', HealthMonitoringAdmin.effectiveCadence(), 'override persists as the effective cadence');
+    }
+
     @IsTest static void disableRemovesTheJob() {
         Test.startTest();
-        HealthMonitoringAdmin.enableAutomatedMonitoring();
+        HealthMonitoringAdmin.enableAutomatedMonitoring(null);
         HealthMonitoringAdmin.disableAutomatedMonitoring();
         Test.stopTest();
         System.assertEquals(0, [SELECT COUNT() FROM CronTrigger WHERE CronJobDetail.Name = 'Health Monitor - Automated']);

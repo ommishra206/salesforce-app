@@ -126,8 +126,8 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 > "— that just fired for real, because I clicked a button. The whole point of headless is I shouldn't *need* to click it."
 *[Point at the two status badges: "Config: Monitoring Allowed/Blocked" and the automation badge below it.]*
 > "Two different switches, deliberately labeled apart, because conflating them was the single most confusing thing about an earlier version of this screen. The top one is whether a schedule *exists* — right now it doesn't. The one below is a config-level kill switch that gates whatever *does* run. They're independent on purpose: you can have monitoring allowed but nothing scheduled, or a schedule that's currently blocked."
-*[Click "Enable Automated Monitoring."]*
-> "One click — and now watch: it just called `System.schedule` for real, and the automation badge updates immediately to show the next fire time."
+*[Pick a frequency (Hourly / Every 6h / Every 12h / Daily / Weekly), then click "Enable Automated Monitoring."]*
+> "I pick the cadence — hourly, every six hours, daily, weekly — and one click calls `System.schedule` for real; the status updates immediately to show the frequency and next fire time. Change the frequency later and it reschedules the same job — no duplicates. And this exact control also lives on the Portfolio tab: there's one org-level scheduled job, so setting the frequency in either place is consistent everywhere."
 *[Scroll down to Event Routing.]*
 > "Not every finding should go everywhere. This is the routing matrix, redesigned as a real permissions grid: one card per category, one row per severity, one labeled toggle column per channel — and a live 'N of 9 routed' badge on each category so you can answer 'what's enabled for Security' by reading three rows, not decoding icon states."
 *[Click a toggle, e.g. Performance/Warning → Email.]*

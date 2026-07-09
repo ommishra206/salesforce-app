@@ -169,6 +169,7 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 - **`healthApprovals`** — Pending Approvals (Approve/Reject) + Recent Decisions history (who/what/when).
 - **`healthRoutingMatrix`** — category-grouped grid; one labeled toggle per channel per severity; per-category "N of 9 routed" badge; presets.
 - **`healthChannels`** — "Connected Channels": built-in channels (read-only status + per-channel **Edit modal** for email recipient / Slack URL+auth method) and admin-added "Other Apps" (add / edit / test / remove).
+- **`healthScheduler`** — reusable **frequency picker + enable/disable + status** for the one org-level scheduled job (Hourly / Every 6h / Every 12h / Daily / Weekly). Embedded in **both** My Org and Portfolio — same shared job, so changing the frequency in either place is consistent. Backed by `Health_Overrides__c.Scan_Cadence__c` (runtime-editable) → `HealthMonitoringAdmin.enableAutomatedMonitoring(cadence)`.
 - **`healthAdmin`** — the Portfolio (internal cross-customer) triage view — SLDS, worst-first customer table + drill-in + push. (Same visual language as My Org.)
 - **`healthMetrics`** — the Metrics (internal) tab: SLDS stat tiles for outcome + adoption/trust metrics, plus the measurement framework (live vs. productionization).
 
