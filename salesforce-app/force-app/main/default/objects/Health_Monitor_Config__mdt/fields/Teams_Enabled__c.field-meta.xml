@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Teams_Enabled__c</fullName>
+    <label>Microsoft Teams Enabled</label>
+    <type>Checkbox</type>
+    <defaultValue>false</defaultValue>
+    <description>Push the digest to Microsoft Teams. Live delivery is via a Named Credential channel configured under Connected Channels; this flag is the on/off policy the pipeline reads.</description>
+</CustomField>

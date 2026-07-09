@@ -76,9 +76,32 @@ public with sharing class HealthScanService {
     }
 
     /** Score an externally-supplied finding set (e.g. a REAL live-org scan) under the
-     *  exact same model, but with a real org name instead of a mock persona. */
+     *  exact same model, but with a real org name instead of a mock persona. All four
+     *  categories evaluated — the historical behavior. */
     public static Report buildReport(String persona, String orgName, List<Finding> findings) {
-        return score(persona, orgName, findings);
+        return score(persona, orgName, findings, CATEGORY_WEIGHTS.keySet());
+    }
+
+    /** Same, but only the enabled detection categories are scored — the overall score
+     *  renormalizes over them and findings in disabled categories are dropped from the
+     *  report. Driven by the Detection Categories toggles on the Customer Health Setup
+     *  page (Health_Monitor_Config__mdt), resolved via enabledCategoriesFromConfig(). */
+    public static Report buildReport(String persona, String orgName, List<Finding> findings, Set<String> enabledCategories) {
+        return score(persona, orgName, findings, enabledCategories);
+    }
+
+    /** Translate the four Detect_* metadata toggles into the set of category keys the
+     *  scorer understands. A null/unset toggle counts as ON — so a fresh install and the
+     *  original behavior both scan everything; only an explicit false disables a category.
+     *  Never returns empty (disabling all four falls back to all four), so the scorer
+     *  never "scans nothing" and never divides by zero. */
+    public static Set<String> enabledCategoriesFromConfig(Health_Monitor_Config__mdt cfg) {
+        Set<String> enabled = new Set<String>();
+        if (cfg == null || cfg.Detect_Security__c != false)         enabled.add('security');
+        if (cfg == null || cfg.Detect_Performance__c != false)      enabled.add('performance');
+        if (cfg == null || cfg.Detect_Technical_Debt__c != false)   enabled.add('technical_debt');
+        if (cfg == null || cfg.Detect_Unused_Resources__c != false) enabled.add('unused_resources');
+        return enabled.isEmpty() ? CATEGORY_WEIGHTS.keySet() : enabled;
     }
 
     /** LWC-callable wrapper (cacheable read). */
@@ -95,18 +118,38 @@ public with sharing class HealthScanService {
     }
 
     // ---- scoring (mirrors scoring.py) ----
+    // 3-arg overload kept for callers that always score every category (mock personas).
     static Report score(String persona, String orgName, List<Finding> findings) {
+        return score(persona, orgName, findings, CATEGORY_WEIGHTS.keySet());
+    }
+
+    static Report score(String persona, String orgName, List<Finding> findings, Set<String> enabledCategories) {
+        Set<String> enabled = (enabledCategories == null || enabledCategories.isEmpty())
+            ? CATEGORY_WEIGHTS.keySet() : enabledCategories;
+
+        // A disabled category is not scored AND its findings are dropped from the report,
+        // so a switched-off detector genuinely stops looking. Findings in categories the
+        // engine doesn't weight (defensive) are kept so nothing silently disappears.
+        List<Finding> scoped = new List<Finding>();
+        for (Finding f : findings) {
+            if (!CATEGORY_WEIGHTS.containsKey(f.category) || enabled.contains(f.category)) {
+                scoped.add(f);
+            }
+        }
+
         Map<String, List<Finding>> byCat = new Map<String, List<Finding>>();
         for (String cat : CATEGORY_WEIGHTS.keySet()) { byCat.put(cat, new List<Finding>()); }
-        for (Finding f : findings) {
+        for (Finding f : scoped) {
             if (byCat.containsKey(f.category)) { byCat.get(f.category).add(f); }
         }
 
         List<CategoryScore> catScores = new List<CategoryScore>();
-        Decimal overall = 0;
+        Decimal weightedSum = 0;   // Σ (categoryScore × weight) over enabled categories
+        Decimal weightTotal = 0;   // Σ (weight) over enabled categories — the renormalizer
         Integer critTotal = 0, warnTotal = 0, infoTotal = 0;
 
         for (String cat : CATEGORY_WEIGHTS.keySet()) {
+            if (!enabled.contains(cat)) { continue; }   // detection disabled — omit entirely
             List<Finding> fs = byCat.get(cat);
             Decimal penalty = 0;
             Integer c = 0, w = 0, i = 0;
@@ -124,9 +167,13 @@ public with sharing class HealthScanService {
             CategoryScore cs = new CategoryScore();
             cs.category = cat; cs.score = raw; cs.findingCount = fs.size(); cs.criticalCount = c;
             catScores.add(cs);
-            overall += raw * CATEGORY_WEIGHTS.get(cat);
+            weightedSum += raw * CATEGORY_WEIGHTS.get(cat);
+            weightTotal += CATEGORY_WEIGHTS.get(cat);
             critTotal += c; warnTotal += w; infoTotal += i;
         }
+        // Renormalize over the enabled categories so switching one off doesn't silently
+        // inflate the score (with all four on, weightTotal == 1.0 → identical to before).
+        Decimal overall = (weightTotal == 0) ? 0 : (weightedSum / weightTotal);
         overall = overall.setScale(1);
 
         Report r = new Report();
@@ -135,12 +182,12 @@ public with sharing class HealthScanService {
         r.score = overall;
         r.grade = grade(overall);
         r.status = status(overall, critTotal);
-        r.totalFindings = findings.size();
+        r.totalFindings = scoped.size();
         r.criticalCount = critTotal;
         r.warningCount = warnTotal;
         r.infoCount = infoTotal;
         r.categoryScores = catScores;
-        r.findings = findings;
+        r.findings = scoped;
         r.summary = r.orgName + ' — health ' + overall + '/100 (Grade ' + r.grade + '), status ' + r.status
             + '. ' + critTotal + ' critical, ' + warnTotal + ' warning, ' + infoTotal + ' info.';
         return r;

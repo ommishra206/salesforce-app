@@ -119,11 +119,14 @@ public with sharing class HealthMonitoringAdmin {
         }
     }
 
-    static String cronForCadence(String cadence) {
+    // Package-visible so the Customer Health Setup controller can reschedule the one
+    // org-level job to match a saved cadence without duplicating the mapping.
+    public static String cronForCadence(String cadence) {
         if (cadence == 'Hourly') return '0 0 * * * ?';
         if (cadence == 'Every6Hours') return '0 0 0,6,12,18 * * ?';
         if (cadence == 'Every12Hours') return '0 0 0,12 * * ?';
         if (cadence == 'Weekly') return '0 0 6 ? * MON';
+        if (cadence == 'Monthly') return '0 0 6 1 * ?'; // 6 AM on the 1st of each month
         return '0 0 6 * * ?'; // Daily at 6 AM — the default
     }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Scan_Mode__c</fullName>
+    <label>Scan Mode</label>
+    <type>Text</type>
+    <length>40</length>
+    <description>How the agent is triggered: Scheduled (runs on a cadence), EventDriven (fires from platform events / on-demand), or Both. Edited from the Customer Health Setup page, never by hand.</description>
+</CustomField>

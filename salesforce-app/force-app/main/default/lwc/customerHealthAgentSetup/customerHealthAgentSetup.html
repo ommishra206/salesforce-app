@@ -1,0 +1,242 @@
+<template>
+    <div class="setup-page slds-p-around_medium">
+
+        <!-- ============================ HERO HEADER ============================ -->
+        <!-- Reads like a product masthead, not a settings form: brand, live status,
+             and the key facts at a glance, with the primary actions on the right. -->
+        <div class="hero slds-p-around_large slds-m-bottom_medium">
+            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap">
+                <div class="slds-media slds-media_center">
+                    <div class="slds-media__figure">
+                        <span class="hero-logo" title="Customer Health Agent">
+                            <lightning-icon icon-name="utility:heart" size="small" variant="inverse"></lightning-icon>
+                        </span>
+                    </div>
+                    <div class="slds-media__body">
+                        <p class="hero-eyebrow">Agentforce</p>
+                        <h1 class="hero-title">Customer Health Agent</h1>
+                    </div>
+                </div>
+                <div class="slds-grid slds-grid_vertical-align-center hero-actions">
+                    <lightning-button
+                        label="Run Scan Now"
+                        icon-name="utility:refresh"
+                        onclick={handleRunScan}
+                        disabled={scanning}
+                        class="slds-m-right_x-small">
+                    </lightning-button>
+                    <lightning-button
+                        variant="brand"
+                        label="Save"
+                        icon-name="utility:save"
+                        onclick={handleSave}
+                        disabled={saving}>
+                    </lightning-button>
+                </div>
+            </div>
+
+            <!-- stat row -->
+            <div class="hero-stats slds-grid slds-wrap slds-m-top_medium">
+                <div class="hero-stat">
+                    <p class="hero-stat__label">Status</p>
+                    <p class="hero-stat__value">
+                        <span class={statusPillClass}>{statusLabel}</span>
+                    </p>
+                </div>
+                <div class="hero-stat">
+                    <p class="hero-stat__label">Last Scan</p>
+                    <p class="hero-stat__value">{lastScanLabel}</p>
+                </div>
+                <div class="hero-stat">
+                    <p class="hero-stat__label">Health Score</p>
+                    <p class="hero-stat__value hero-stat__value_strong">{healthScoreLabel}</p>
+                </div>
+                <div class="hero-stat">
+                    <p class="hero-stat__label">Monitoring Mode</p>
+                    <p class="hero-stat__value">{monitoringModeLabel}</p>
+                </div>
+                <div class="hero-stat">
+                    <p class="hero-stat__label">Notification Channels</p>
+                    <p class="hero-stat__value">{notificationChannelsLabel}</p>
+                </div>
+                <div class="hero-stat">
+                    <p class="hero-stat__label">Automation</p>
+                    <p class="hero-stat__value">{automationLabel}</p>
+                </div>
+            </div>
+        </div>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Loading configuration" size="small"></lightning-spinner>
+        </template>
+
+        <template if:true={config}>
+            <!-- ============================ MONITORING ============================ -->
+            <lightning-card title="Monitoring" icon-name="utility:monitor">
+                <div class="slds-p-horizontal_medium slds-p-bottom_medium section">
+                    <p class="section-help">Run the agent automatically on a schedule, in response to events, or both.</p>
+
+                    <lightning-input
+                        type="toggle"
+                        label="Enable monitoring"
+                        message-toggle-active="On"
+                        message-toggle-inactive="Off"
+                        field-level-help="Master switch. When off, even a scheduled run does nothing."
+                        checked={config.monitoringEnabled}
+                        data-field="monitoringEnabled"
+                        onchange={handleField}
+                        class="slds-m-bottom_small">
+                    </lightning-input>
+
+                    <lightning-radio-group
+                        label="Scan mode"
+                        options={scanModeOptions}
+                        value={config.scanMode}
+                        type="radio"
+                        data-field="scanMode"
+                        onchange={handleField}
+                        class="slds-m-bottom_small">
+                    </lightning-radio-group>
+
+                    <lightning-combobox
+                        label="Scan frequency"
+                        options={cadenceOptions}
+                        value={config.scanCadence}
+                        disabled={cadenceDisabled}
+                        field-level-help="How often the scheduled scan runs. Ignored in event-driven-only mode."
+                        data-field="scanCadence"
+                        onchange={handleField}
+                        class="cadence-field">
+                    </lightning-combobox>
+
+                    <p class="section-status slds-m-top_x-small">{scheduleStatusLabel}</p>
+                </div>
+            </lightning-card>
+
+            <!-- ============================ HEALTH PROFILE ============================ -->
+            <lightning-card title="Health Profile" icon-name="utility:knowledge_base" class="slds-m-top_medium">
+                <div class="slds-p-horizontal_medium slds-p-bottom_medium section">
+                    <p class="section-help">Determines how the health score is weighted across categories.</p>
+                    <lightning-radio-group
+                        label="Profile"
+                        options={healthProfileOptions}
+                        value={config.healthProfile}
+                        type="radio"
+                        data-field="healthProfile"
+                        onchange={handleField}>
+                    </lightning-radio-group>
+                </div>
+            </lightning-card>
+
+            <!-- ============================ DETECTION CATEGORIES ============================ -->
+            <lightning-card title="Detection Categories" icon-name="utility:filterList" class="slds-m-top_medium">
+                <div class="slds-p-horizontal_medium slds-p-bottom_medium section">
+                    <p class="section-help">Choose which categories the scan evaluates. A disabled category is not scored — the overall score renormalizes over the rest.</p>
+                    <div class="slds-grid slds-wrap slds-gutters">
+                        <div class="slds-col slds-size_1-of-2 slds-p-vertical_xx-small">
+                            <lightning-input type="toggle" label="Security" message-toggle-active="On" message-toggle-inactive="Off"
+                                checked={config.detectSecurity} data-field="detectSecurity" onchange={handleField}></lightning-input>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2 slds-p-vertical_xx-small">
+                            <lightning-input type="toggle" label="Performance" message-toggle-active="On" message-toggle-inactive="Off"
+                                checked={config.detectPerformance} data-field="detectPerformance" onchange={handleField}></lightning-input>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2 slds-p-vertical_xx-small">
+                            <lightning-input type="toggle" label="Technical Debt" message-toggle-active="On" message-toggle-inactive="Off"
+                                checked={config.detectTechnicalDebt} data-field="detectTechnicalDebt" onchange={handleField}></lightning-input>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2 slds-p-vertical_xx-small">
+                            <lightning-input type="toggle" label="Unused Resources" message-toggle-active="On" message-toggle-inactive="Off"
+                                checked={config.detectUnusedResources} data-field="detectUnusedResources" onchange={handleField}></lightning-input>
+                        </div>
+                    </div>
+                </div>
+            </lightning-card>
+
+            <!-- ============================ NOTIFICATION CHANNELS ============================ -->
+            <lightning-card title="Notification Channels" icon-name="utility:notification" class="slds-m-top_medium">
+                <div class="slds-p-horizontal_medium slds-p-bottom_medium section">
+                    <p class="section-help">Choose where findings are delivered.</p>
+                    <div class="slds-grid slds-wrap slds-gutters">
+                        <div class="slds-col slds-size_1-of-2 slds-p-vertical_xx-small">
+                            <lightning-input type="toggle" label="Salesforce Notification" message-toggle-active="On" message-toggle-inactive="Off"
+                                checked={config.notificationEnabled} data-field="notificationEnabled" onchange={handleField}></lightning-input>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2 slds-p-vertical_xx-small">
+                            <lightning-input type="toggle" label="Email" message-toggle-active="On" message-toggle-inactive="Off"
+                                checked={config.emailEnabled} data-field="emailEnabled" onchange={handleField}></lightning-input>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2 slds-p-vertical_xx-small">
+                            <lightning-input type="toggle" label="Slack" message-toggle-active="On" message-toggle-inactive="Off"
+                                checked={config.slackEnabled} data-field="slackEnabled" onchange={handleField}></lightning-input>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2 slds-p-vertical_xx-small">
+                            <lightning-input type="toggle" label="Microsoft Teams" message-toggle-active="On" message-toggle-inactive="Off"
+                                checked={config.teamsEnabled} data-field="teamsEnabled" onchange={handleField}></lightning-input>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2 slds-p-vertical_xx-small">
+                            <lightning-input type="toggle" label="Generic Webhook" message-toggle-active="On" message-toggle-inactive="Off"
+                                checked={config.webhookEnabled} data-field="webhookEnabled" onchange={handleField}></lightning-input>
+                        </div>
+                    </div>
+
+                    <template if:true={showEmailField}>
+                        <lightning-input type="email" label="Alert email" value={config.alertEmail}
+                            field-level-help="Where the email digest is sent. Falls back to the running user if blank."
+                            data-field="alertEmail" onchange={handleField} class="slds-m-top_small channel-field"></lightning-input>
+                    </template>
+                    <template if:true={showWebhookField}>
+                        <lightning-input type="url" label="Webhook URL" value={config.webhookUrl}
+                            field-level-help="Destination endpoint. Live delivery is wired via a Named Credential under Connected Channels."
+                            data-field="webhookUrl" onchange={handleField} class="slds-m-top_small channel-field"></lightning-input>
+                    </template>
+                </div>
+            </lightning-card>
+
+            <!-- ============================ ROUTING ============================ -->
+            <lightning-card title="Routing" icon-name="utility:routing_offline" class="slds-m-top_medium">
+                <div class="slds-p-horizontal_medium slds-p-bottom_medium section">
+                    <p class="section-help">The lowest severity that is allowed to notify. Finer per-category routing lives on the My Org tab’s routing matrix.</p>
+                    <lightning-combobox
+                        label="Minimum severity"
+                        options={severityOptions}
+                        value={config.minimumSeverity}
+                        data-field="minimumSeverity"
+                        onchange={handleField}
+                        class="routing-field">
+                    </lightning-combobox>
+                </div>
+            </lightning-card>
+
+            <!-- ============================ GUARDRAILS ============================ -->
+            <lightning-card title="Guardrails" icon-name="utility:shield" class="slds-m-top_medium">
+                <div class="slds-p-horizontal_medium slds-p-bottom_medium section">
+                    <p class="section-help">Determines how much autonomy the agent has.</p>
+                    <lightning-radio-group
+                        label="Automation level"
+                        options={automationOptions}
+                        value={config.automationLevel}
+                        type="radio"
+                        data-field="automationLevel"
+                        onchange={handleField}>
+                    </lightning-radio-group>
+                </div>
+            </lightning-card>
+
+            <!-- ============================ SAVE BAR ============================ -->
+            <div class="save-bar slds-grid slds-grid_align-end slds-grid_vertical-align-center slds-m-top_medium slds-p-around_small">
+                <template if:true={saving}>
+                    <span class="slds-text-body_small slds-text-color_weak slds-m-right_small">Saving to Custom Metadata…</span>
+                </template>
+                <lightning-button label="Run Scan Now" icon-name="utility:refresh" onclick={handleRunScan}
+                    disabled={scanning} class="slds-m-right_x-small"></lightning-button>
+                <lightning-button variant="brand" label="Save" icon-name="utility:save" onclick={handleSave}
+                    disabled={saving}></lightning-button>
+            </div>
+
+            <p class="footnote slds-text-body_small slds-text-color_weak slds-m-top_x-small slds-p-horizontal_small">
+                Settings are stored in <strong>Health_Monitor_Config__mdt</strong>. The scheduled job and the Agentforce scan action read that metadata directly — this page just edits it, so you never have to open Custom Metadata Types by hand.
+            </p>
+        </template>
+    </div>
+</template>

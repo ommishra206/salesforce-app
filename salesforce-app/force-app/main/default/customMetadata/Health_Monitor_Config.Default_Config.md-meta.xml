@@ -34,4 +34,36 @@
         <field>Mock_Profile__c</field>
         <value xsi:type="xsd:string">RedAlert</value>
     </values>
+    <values>
+        <field>Scan_Mode__c</field>
+        <value xsi:type="xsd:string">Both</value>
+    </values>
+    <values>
+        <field>Health_Profile__c</field>
+        <value xsi:type="xsd:string">Standard</value>
+    </values>
+    <values>
+        <field>Automation_Level__c</field>
+        <value xsi:type="xsd:string">Tier1And2</value>
+    </values>
+    <values>
+        <field>Detect_Security__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Detect_Performance__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Detect_Technical_Debt__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Detect_Unused_Resources__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Teams_Enabled__c</field>
+        <value xsi:type="xsd:boolean">false</value>
+    </values>
 </CustomMetadata>
