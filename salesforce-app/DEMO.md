@@ -20,7 +20,7 @@ Nothing here is a mockup — every item below is deployed and verified live agai
 8. **Generic webhook channel + full SLDS UX pass** — one config-driven `GenericWebhookNotifier` reaches any destination that takes a JSON POST (Teams, PagerDuty, ServiceNow, a SIEM) via a Named Credential; all three LWCs rebuilt with real SLDS/Lightning base components instead of ad-hoc CSS.
 9. **UX critique fixes + self-service "Other Apps"** — added a Recent Decisions history so Approve/Reject has a visible "what happens next"; redesigned the routing matrix into a real permissions grid; fixed a labeling collision that made a config-level switch look like the automation schedule state; and shipped a genuinely self-service "Other Apps" channel manager (`Health_Channel__c` + `HealthChannelService` + `healthChannels` LWC) — an admin adds any webhook URL from the UI, no Setup trip, no Apex, no deploy.
 
-Current state: **49/49 tests pass, 87% org-wide coverage**, all four consoles (My Org config, routing matrix, approvals, other apps) verified live in the org, not just in tests. The routing matrix gates **all three** channels (Slack, email, bell), not just email; with no rules seeded it falls back to sending everything, so a fresh install is never silently muted.
+Current state: **60/60 tests pass, 89% org-wide coverage**, all five consoles (Setup, My Org, routing matrix, approvals, other apps) verified live in the org, not just in tests. The routing matrix gates **all three** channels (Slack, email, bell), not just email; with no rules seeded it falls back to sending everything, so a fresh install is never silently muted.
 
 ---
 

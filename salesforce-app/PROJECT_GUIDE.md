@@ -2,7 +2,7 @@
 *The single source of truth for the native Salesforce prototype. Everything you need to understand, run, demo, and defend the project lives here. For the minute-by-minute demo script and speaker notes, see [`DEMO.md`](DEMO.md); for the component quick-reference, [`README.md`](README.md).*
 
 **Org:** `jobsforommishra.ad82e50a29c2@agentforce.com` · org id `00DgK00000SyJYm` · CLI alias `healthdev` · Agentforce Developer Edition
-**Status:** 49/49 Apex tests pass, 87% org-wide coverage. Everything below is deployed and verified live.
+**Status:** 60/60 Apex tests pass, 89% org-wide coverage. Everything below is deployed and verified live.
 
 ---
 
@@ -345,13 +345,13 @@ The Metrics tab is the **vendor's** view (fleet health + adoption/retention). Th
 | Agentforce agent + Flow fallback | Recipient groups / on-call rotation instead of single user |
 | Tiered approvals with audit trail | Notification state-diffing (alert on deltas, not the same digest daily) |
 | Routing matrix (gates all 3 channels) · deep-link CTA | Package hardening + clean install/upgrade flow |
-| 49 tests / 87% coverage | — |
+| 60 tests / 89% coverage | — |
 
 ---
 
 ## 12. Testing
 
-- **49 tests, 87% org-wide coverage.** Run: `sf apex run test --test-level RunLocalTests --code-coverage --wait 10 --target-org healthdev`.
+- **60 tests, 89% org-wide coverage.** Run: `sf apex run test --test-level RunLocalTests --code-coverage --wait 10 --target-org healthdev`.
 - Notable coverage: the routing matrix gates **all** channels (a test enforces that `minimal` → email/bell skipped, Slack fires); the no-rules fallback; decided approvals don't re-nag; `decide()` rejects invalid status; Slack URL + email overrides round-trip; the built-in channel list reflects config.
 - **Gotchas baked into the tests:** `CronTrigger` is setup-level state (not reset between runs) — schedule tests disable first; Queueable callout coverage needs `Test.setMock(HttpCalloutMock…)` and the enqueue is guarded by `!Test.isRunningTest()`; a `fieldPermissions` entry for a **required** field fails deploy (so `Webhook_URL__c`/`Finding_Title__c` are intentionally absent from the perm set); `@AuraEnabled(cacheable=true)` reads re-fetched after a DML must NOT be cacheable (stale-data bug).
 
