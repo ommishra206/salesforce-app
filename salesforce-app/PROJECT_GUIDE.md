@@ -168,11 +168,11 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 
 - **`customerHealthAgentSetup`** — the **Customer Health Setup** page (its own tab, styled like a native Salesforce product): a product-hero header (Status · Last Scan · Health Score · Monitoring Mode · Notification Channels · Automation, with `Run Scan Now` / `Save`) over seven config sections — Monitoring (enable + Scan Mode + Frequency), Health Profile, Detection Categories, Notification Channels (Email/Webhook reveal a field when on), Routing, Guardrails. Presentation-only: reads every value from metadata on load and posts the whole form back on Save; no business logic lives here.
 - **`customerHealthConsole`** — container; `lightning-tabset` with My Org + Portfolio tabs.
-- **`healthMyOrg`** — single-tenant console: automation status, config-level master switch, "Run Scan Now", "Enable/Disable Automated Monitoring", latest scan + findings, and embeds the three child components below.
+- **`healthMyOrg`** — single-tenant **operational cockpit**: read-only monitoring + automation status (policy is set on the Setup page), "Run Scan Now", latest scan + findings, and embeds the three child components below. No policy toggles here — it reflects config, it doesn't set it.
 - **`healthApprovals`** — Pending Approvals (Approve/Reject) + Recent Decisions history (who/what/when).
 - **`healthRoutingMatrix`** — category-grouped grid; one labeled toggle per channel per severity; per-category "N of 9 routed" badge; presets.
 - **`healthChannels`** — "Connected Channels": built-in channels (read-only status + per-channel **Edit modal** for email recipient / Slack URL+auth method) and admin-added "Other Apps" (add / edit / test / remove).
-- **`healthScheduler`** — reusable **frequency picker + enable/disable + status** for the one org-level scheduled job (Hourly / Every 6h / Every 12h / Daily / Weekly). Embedded in **both** My Org and Portfolio — same shared job, so changing the frequency in either place is consistent. Backed by `Health_Overrides__c.Scan_Cadence__c` (runtime-editable) → `HealthMonitoringAdmin.enableAutomatedMonitoring(cadence)`.
+- **`healthScheduler`** — reusable **read-only automation-status** card for the one org-level scheduled job (running? cadence? next run?), embedded in **both** My Org and Portfolio. Scan mode & frequency are policy set on the Setup page — this only reads `HealthMonitoringAdmin.getAutomationStatus()` and points the admin there. (It was an interactive frequency picker before the Setup page existed; the picker moved to Setup so there's one source of truth for policy.)
 - **`healthAdmin`** — the Portfolio (internal cross-customer) triage view — SLDS, worst-first customer table + drill-in + push. (Same visual language as My Org.)
 - **`healthMetrics`** — the Metrics (internal) tab: SLDS stat tiles for outcome + adoption/trust metrics, plus the measurement framework (live vs. productionization).
 
@@ -379,9 +379,9 @@ LWC-only changes skip steps 1 & 4. Open the app: `sf org open --target-org healt
 
 ## 14. Demo run of show
 
-Full script + click-by-click in [`DEMO.md`](DEMO.md). The five beats:
-1. **My Org → Run Scan Now** → real score + findings, and it pushes to Slack + email for real.
-2. **Enable Automated Monitoring** → real `System.schedule`; prove it in Setup → Scheduled Jobs.
+Full script + click-by-click in [`DEMO.md`](DEMO.md). The beats:
+1. **Setup page** → configure the agent (monitoring, scan mode, frequency, detection categories, channels, routing floor, guardrails); Save writes `Health_Monitor_Config__mdt` via the Metadata API and reconciles the real `System.schedule` job — prove it in Setup → Scheduled Jobs.
+2. **My Org → Run Scan Now** → real score + findings, pushed to Slack + email for real; the read-only automation status reflects the Setup config.
 3. **Agentforce** → "Run a health scan for RedAlert Corp" → the agent calls the Apex, returns real JSON, and now delivers too.
 4. **Approvals** → approve a Tier-2 finding → it moves to Recent Decisions with your name + timestamp.
 5. **Close** → the thesis: we didn't build a better dashboard; we built the thing that means you never needed one.
