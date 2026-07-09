@@ -26,7 +26,9 @@ public with sharing class HealthRoutingService {
     }
 
     /** Full 12-cell grid, synthesizing an all-off row for any combo with no saved rule yet. */
-    @AuraEnabled(cacheable=true)
+    // NOT cacheable: saveRule/applyPreset write rows, and the console re-reads getMatrix
+    // on the error-revert path and on re-mount — a cacheable read would show pre-save state.
+    @AuraEnabled
     public static List<Cell> getMatrix() {
         Map<String, Health_Routing_Rule__c> existing = Health_Routing_Rule__c.getAll();
         List<Cell> out = new List<Cell>();

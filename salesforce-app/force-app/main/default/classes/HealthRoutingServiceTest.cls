@@ -65,8 +65,26 @@ private class HealthRoutingServiceTest {
         System.assertEquals(false, HealthRoutingService.routesTo(ruleMap, 'unused_resources', 'critical', 'slack'));
     }
 
-    @IsTest static void dispatchOnlyItemizesRoutedFindings() {
-        HealthRoutingService.applyPreset('minimal'); // only critical -> slack; nothing -> email
+    @IsTest static void routingMatrixGatesEveryChannelNotJustEmail() {
+        // "minimal" routes ONLY criticals -> Slack; email + notification are off everywhere.
+        // Every channel is globally enabled in Default_Config, so this proves the matrix —
+        // not just the global toggle — decides delivery, for all three channels.
+        HealthRoutingService.applyPreset('minimal');
+        HealthScanService.Report rpt = HealthScanService.scan('RedAlert'); // has criticals
+        Health_Monitor_Config__mdt cfg = HealthMonitoringAdmin.getConfigForUI();
+
+        Test.startTest();
+        HealthAlertDispatcher.DispatchResult out = HealthAlertDispatcher.dispatchWithConfig(rpt, cfg);
+        Test.stopTest();
+
+        System.assertEquals(true, out.slackQueued, 'criticals route to Slack under minimal');
+        System.assertEquals(false, out.emailSent, 'minimal routes nothing to email → email must be skipped');
+        System.assertEquals(false, out.notificationSent, 'minimal routes nothing to the bell → notification must be skipped');
+    }
+
+    @IsTest static void noRulesFallsBackToSendingEverything() {
+        // With no routing rules seeded, the matrix is inactive and every enabled channel
+        // gets the full report — so a fresh install is never silently muted.
         HealthScanService.Report rpt = HealthScanService.scan('RedAlert');
         Health_Monitor_Config__mdt cfg = HealthMonitoringAdmin.getConfigForUI();
 
@@ -74,8 +92,7 @@ private class HealthRoutingServiceTest {
         HealthAlertDispatcher.DispatchResult out = HealthAlertDispatcher.dispatchWithConfig(rpt, cfg);
         Test.stopTest();
 
-        // Email still sends (channel is globally on) but the matrix routes nothing to
-        // email under the "minimal" preset — the digest body just says so, no exception.
-        System.assert(out.emailSent, 'email channel is globally enabled in Default_Config');
+        System.assertEquals(true, out.emailSent, 'no rules → email sends the full digest');
+        System.assertEquals(true, out.slackQueued, 'no rules → Slack fires');
     }
 }

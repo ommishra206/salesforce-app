@@ -32,8 +32,10 @@ export default class HealthAdmin extends LightningElement {
         try {
             this.reports = await scanAll();
             this.pick(this.selected);
+            return true;
         } catch (e) {
             this.toast('Scan failed', this.err(e), 'error');
+            return false;
         } finally {
             this.loading = false;
         }
@@ -49,8 +51,8 @@ export default class HealthAdmin extends LightningElement {
     }
 
     async handleRescan() {
-        await this.loadAll();
-        if (!this.loading) {
+        const ok = await this.loadAll();
+        if (ok) {
             this.toast('Scan complete', 'Health recomputed for all monitored orgs.', 'success');
         }
     }

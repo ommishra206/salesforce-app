@@ -57,11 +57,17 @@ export default class HealthRoutingMatrix extends LightningElement {
             enabledSummary: this.summaryFor(cat.key, byKey),
             rows: SEVERITIES.map((sev) => {
                 const c = byKey[`${cat.key}_${sev}`] || { slack: false, email: false, notification: false };
+                const sevLabel = sev.charAt(0).toUpperCase() + sev.slice(1);
                 return {
                     key: `${cat.key}_${sev}`,
                     category: cat.key,
                     severity: sev,
-                    severityLabel: sev.charAt(0).toUpperCase() + sev.slice(1),
+                    severityLabel: sevLabel,
+                    // Distinct accessible names per toggle (visually hidden) — otherwise a
+                    // screen reader announces three toggles all named e.g. "Critical".
+                    slackLabel: `Slack — ${cat.label} ${sevLabel}`,
+                    emailLabel: `Email — ${cat.label} ${sevLabel}`,
+                    notificationLabel: `Notification — ${cat.label} ${sevLabel}`,
                     slack: !!c.slack,
                     email: !!c.email,
                     notification: !!c.notification

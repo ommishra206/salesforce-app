@@ -51,7 +51,10 @@ public with sharing class HealthMonitoringAdmin {
         return out;
     }
 
-    @AuraEnabled(cacheable=true)
+    // NOT cacheable: the console re-reads this right after enabling/disabling the
+    // scheduled job, so a cacheable read would show stale "still running / not running"
+    // state that contradicts the toast and the real CronTrigger.
+    @AuraEnabled
     public static AutomationStatus getAutomationStatus() {
         AutomationStatus status = new AutomationStatus();
         List<CronTrigger> jobs = [

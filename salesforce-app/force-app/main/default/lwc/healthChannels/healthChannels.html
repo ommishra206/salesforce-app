@@ -1,14 +1,13 @@
 <template>
     <div class="slds-box slds-box_x-small slds-m-bottom_medium">
-        <div class="slds-media slds-media_center slds-m-bottom_x-small">
+        <div class="slds-media slds-media_center slds-m-bottom_small">
             <div class="slds-media__figure">
-                <lightning-icon icon-name="utility:apps" size="small" variant="brand"></lightning-icon>
+                <lightning-icon icon-name="utility:connected_apps" size="small" variant="brand"></lightning-icon>
             </div>
             <div class="slds-media__body">
-                <h3 class="slds-text-heading_small">Other Apps</h3>
+                <h3 class="slds-text-heading_small">Connected Channels</h3>
                 <p class="slds-text-body_small slds-text-color_weak">
-                    Point any additional destination — Teams, PagerDuty, ServiceNow, a SIEM — at scan reports.
-                    No Apex change needed; the admin adds it here.
+                    Everything this org pushes findings to — the built-in channels below, plus any other apps you add.
                 </p>
             </div>
             <div class="slds-media__figure slds-media__figure_reverse">
@@ -16,8 +15,49 @@
             </div>
         </div>
 
+        <!-- Built-in channels: read-only status + per-channel Edit pop-up -->
+        <template if:true={hasBuiltIns}>
+            <p class="slds-text-title_caps slds-text-color_weak slds-m-bottom_xx-small">Built-in</p>
+            <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-m-bottom_x-small" aria-label="Built-in channels">
+                <thead>
+                    <tr class="slds-line-height_reset">
+                        <th scope="col"><div class="slds-truncate">Channel</div></th>
+                        <th scope="col"><div class="slds-truncate">What it is</div></th>
+                        <th scope="col"><div class="slds-truncate">Status</div></th>
+                        <th scope="col"><div class="slds-truncate">Manage</div></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template for:each={builtIns} for:item="b">
+                        <tr key={b.key}>
+                            <td><div class="slds-truncate slds-text-title_bold" title={b.name}>{b.name}</div></td>
+                            <td><div class="slds-text-body_small slds-text-color_weak">{b.description}</div></td>
+                            <td><span class={b.statusBadgeClass}>{b.statusLabel}</span></td>
+                            <td>
+                                <lightning-button label="Edit" icon-name="utility:edit" data-kind={b.editKind} onclick={openBuiltInModal}></lightning-button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+            <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">
+                On/off toggles live natively in Setup › Custom Metadata Types › Health Monitor Config. Use <strong>Edit</strong>
+                to change a channel's recipient, URL, or auth method.
+            </p>
+        </template>
+
+        <!-- Other apps: admin-added, fully editable here -->
+        <div class="slds-m-bottom_x-small">
+            <p class="slds-text-title_caps slds-text-color_weak">Other apps</p>
+            <p class="slds-text-body_small slds-text-color_weak">
+                Point any additional destination — Teams, PagerDuty, ServiceNow, a SIEM — at scan reports.
+                No Apex change; add it with <strong>+ Add Channel</strong> above.
+            </p>
+        </div>
+
         <template if:true={showForm}>
             <div class="slds-box slds-theme_shade slds-m-bottom_small">
+                <p class="slds-text-title_bold slds-m-bottom_x-small">Add channel</p>
                 <div class="slds-grid slds-gutters slds-wrap">
                     <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
                         <lightning-input label="Name" value={name} onchange={handleName}></lightning-input>
@@ -31,7 +71,7 @@
                     </div>
                 </div>
                 <div class="slds-m-top_small">
-                    <lightning-button variant="brand" label="Save Channel" onclick={handleSave} disabled={loading}></lightning-button>
+                    <lightning-button variant="brand" label="Save Channel" onclick={handleSave} disabled={saveDisabled}></lightning-button>
                 </div>
                 <p class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">
                     Brand-new domain? The very first callout needs a one-time Remote Site Setting (Setup → Remote
@@ -80,6 +120,7 @@
                             </td>
                             <td>
                                 <lightning-button-group>
+                                    <lightning-button label="Edit" data-id={c.Id} onclick={openAppModal}></lightning-button>
                                     <lightning-button label="Test" data-id={c.Id} onclick={handleTest}></lightning-button>
                                     <lightning-button label="Remove" variant="destructive-text" data-id={c.Id} onclick={handleDelete}></lightning-button>
                                 </lightning-button-group>
@@ -90,4 +131,71 @@
             </table>
         </template>
     </div>
+
+    <!-- Edit pop-up, scoped to the channel being edited -->
+    <template if:true={modalOpen}>
+        <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="modal-heading" class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse" title="Close" onclick={closeModal}>
+                        <lightning-icon icon-name="utility:close" size="small" variant="inverse" alternative-text="Close"></lightning-icon>
+                    </button>
+                    <h2 id="modal-heading" class="slds-modal__title slds-hyphenate">{modalTitle}</h2>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium">
+
+                    <template if:true={isEmailModal}>
+                        <lightning-input type="email" label="Alert email" value={emailDraft} onchange={handleEmailInput}></lightning-input>
+                        <p class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">
+                            Scan digests go to this address. Takes effect on the next scan.
+                        </p>
+                    </template>
+
+                    <template if:true={isSlackModal}>
+                        <lightning-combobox label="Auth method" value={slackMethod} options={slackMethodOptions} onchange={handleSlackMethod}></lightning-combobox>
+                        <template if:true={slackUsesUrl}>
+                            <lightning-input class="slds-m-top_small" type="url" label="Slack Incoming Webhook URL" value={slackDraft}
+                                onchange={handleSlackInput} placeholder="https://hooks.slack.com/services/..."></lightning-input>
+                            <p class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">
+                                Stored in a field for convenience — readable by anyone with access. The Named Credential keeps the secret hidden.
+                            </p>
+                        </template>
+                        <template if:false={slackUsesUrl}>
+                            <p class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">
+                                Uses the Slack_Webhook Named Credential (secret managed in Setup). Saving clears any custom URL.
+                            </p>
+                        </template>
+                    </template>
+
+                    <template if:true={isAppModal}>
+                        <lightning-input label="Name" value={editName} onchange={handleEditName}></lightning-input>
+                        <lightning-combobox class="slds-m-top_small" label="Type" value={editType} options={typeOptions} onchange={handleEditType}></lightning-combobox>
+                        <lightning-input class="slds-m-top_small" type="url" label="Webhook URL" value={editUrl} onchange={handleEditUrl} placeholder="https://..."></lightning-input>
+                        <p class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">
+                            Auth: direct webhook POST (no auth header). A new domain needs a one-time Remote Site Setting — Test will tell you.
+                        </p>
+                    </template>
+
+                    <template if:true={isInappModal}>
+                        <p>This is a native Salesforce channel (bell + mobile push). There's no URL or auth to configure — it's turned on/off in
+                            <strong>Setup › Custom Metadata Types › Health Monitor Config</strong>.</p>
+                    </template>
+
+                    <template if:true={isConfigModal}>
+                        <p>The config-driven webhook points at a <strong>Named Credential</strong> named in
+                            <strong>Setup › Custom Metadata Types › Health Monitor Config</strong> (Webhook Credential Name). Manage its URL/auth
+                            there — or add a self-service destination under “Other apps”.</p>
+                    </template>
+
+                </div>
+                <footer class="slds-modal__footer">
+                    <button class="slds-button slds-button_neutral" onclick={closeModal}>{modalCloseLabel}</button>
+                    <template if:true={modalHasSave}>
+                        <button class="slds-button slds-button_brand" onclick={handleModalSave} disabled={loading}>Save</button>
+                    </template>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open" onclick={closeModal}></div>
+    </template>
 </template>

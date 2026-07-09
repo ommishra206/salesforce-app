@@ -32,7 +32,7 @@ sf org open --target-org healthdev --path lightning/app/Customer_Health
   - `SlackNotifier` — Queueable callout via the `Slack_Webhook` Named Credential
   - `GenericWebhookNotifier` — the org-wide "other apps" channel driven by config: identical shape to `SlackNotifier`, but the Named Credential name comes from `Webhook_Credential_Name__c` instead of being hardcoded
   - `HealthChannelService` + `CustomChannelNotifier` — **self-service** "Other Apps": `getChannels`/`saveChannel`/`deleteChannel`/`setEnabled`/`testChannel` (a synchronous callout for immediate pass/fail) over `Health_Channel__c`; `dispatchToAll()` fans a scan's JSON summary out to every enabled row's stored URL
-  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` + `HealthRoutingServiceTest` + `HealthApprovalServiceTest` + `HealthChannelServiceTest` — 36 tests, 90% org-wide coverage
+  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` + `HealthRoutingServiceTest` + `HealthApprovalServiceTest` + `HealthChannelServiceTest` — 46 tests, 90% org-wide coverage
 - **objects/Health_Monitor_Config__mdt/** + **customMetadata/** — this org's own settings (monitoring on/off, cadence, channel toggles incl. the generic webhook, alert email), editable natively via Setup or displayed in My Org
 - **objects/Health_Routing_Rule__c/** — a **List Custom Setting** (not CMDT — it needs live click-to-save writes, which only a Custom Setting/Custom Object supports at runtime)
 - **objects/Health_Approval__c/** — a **Custom Object** (has a lifecycle + audit trail, unlike config) holding Tier-2 findings awaiting human approval
