@@ -9,6 +9,9 @@
 public with sharing class HealthApprovalService {
 
     static final String STATUS_PENDING = 'Pending';
+    // The approvals surface in My Org is THIS org's Tier-2 queue — so it shows only the
+    // real-org scan's approvals ('MyOrg'), not Portfolio/agent persona scans (RedAlert…).
+    public static final String MY_ORG_PERSONA = 'MyOrg';
 
     /** Called after every scan (manual or scheduled). Creates one approval per
      *  Tier-2 finding that doesn't already have a pending approval — safe to call
@@ -55,7 +58,7 @@ public with sharing class HealthApprovalService {
             SELECT Id, Name, Finding_Title__c, Finding_Description__c, Category__c,
                    Severity__c, Suggested_Action__c, Org_Persona__c, Status__c, CreatedDate
             FROM Health_Approval__c
-            WHERE Status__c = :STATUS_PENDING
+            WHERE Status__c = :STATUS_PENDING AND Org_Persona__c = :MY_ORG_PERSONA
             ORDER BY CreatedDate DESC
             LIMIT 50
         ];
@@ -91,7 +94,7 @@ public with sharing class HealthApprovalService {
             SELECT Id, Name, Finding_Title__c, Category__c, Severity__c,
                    Status__c, Decided_By__c, Decided_Date__c
             FROM Health_Approval__c
-            WHERE Status__c != :STATUS_PENDING
+            WHERE Status__c != :STATUS_PENDING AND Org_Persona__c = :MY_ORG_PERSONA
             ORDER BY Decided_Date__c DESC
             LIMIT 10
         ];

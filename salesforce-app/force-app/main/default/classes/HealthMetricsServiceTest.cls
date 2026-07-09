@@ -4,7 +4,7 @@ private class HealthMetricsServiceTest {
     @IsTest static void metricsReflectScanAndApprovals() {
         // Seed some approvals + decide one, so the trust metrics are non-trivial.
         HealthScanService.Report r = HealthScanService.scan('RedAlert');
-        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        HealthApprovalService.syncApprovals(r.findings, 'MyOrg');
         List<Health_Approval__c> pending = HealthApprovalService.getPendingApprovals();
         System.assert(!pending.isEmpty(), 'RedAlert has tier-2 findings');
         HealthApprovalService.decide(pending[0].Id, 'Approved');
