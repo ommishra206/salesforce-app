@@ -3,7 +3,7 @@ private class HealthApprovalServiceTest {
 
     @IsTest static void decidedFindingsAreNotReCreatedOnNextScan() {
         HealthScanService.Report r = HealthScanService.scan('RedAlert');
-        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        HealthApprovalService.syncApprovals(r.findings, 'MyOrg');
         List<Health_Approval__c> pending = HealthApprovalService.getPendingApprovals();
         System.assert(!pending.isEmpty(), 'RedAlert has tier-2 findings');
 
@@ -11,7 +11,7 @@ private class HealthApprovalServiceTest {
         Integer pendingAfterDecision = HealthApprovalService.getPendingApprovals().size();
 
         Test.startTest();
-        HealthApprovalService.syncApprovals(r.findings, 'RedAlert'); // the 6 AM job runs again
+        HealthApprovalService.syncApprovals(r.findings, 'MyOrg'); // the 6 AM job runs again
         Test.stopTest();
 
         System.assertEquals(pendingAfterDecision, HealthApprovalService.getPendingApprovals().size(),
@@ -20,7 +20,7 @@ private class HealthApprovalServiceTest {
 
     @IsTest static void decideRejectsInvalidStatus() {
         HealthScanService.Report r = HealthScanService.scan('RedAlert');
-        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        HealthApprovalService.syncApprovals(r.findings, 'MyOrg');
         Id someId = HealthApprovalService.getPendingApprovals()[0].Id;
         Boolean threw = false;
         try {
@@ -39,14 +39,14 @@ private class HealthApprovalServiceTest {
         }
 
         Test.startTest();
-        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        HealthApprovalService.syncApprovals(r.findings, 'MyOrg');
         Test.stopTest();
 
         List<Health_Approval__c> pending = HealthApprovalService.getPendingApprovals();
         System.assertEquals(tier2Count, pending.size(), 'one approval per tier-2 finding');
         for (Health_Approval__c a : pending) {
             System.assertEquals('Pending', a.Status__c);
-            System.assertEquals('RedAlert', a.Org_Persona__c);
+            System.assertEquals('MyOrg', a.Org_Persona__c);
         }
     }
 
@@ -54,8 +54,8 @@ private class HealthApprovalServiceTest {
         HealthScanService.Report r = HealthScanService.scan('RedAlert');
 
         Test.startTest();
-        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
-        HealthApprovalService.syncApprovals(r.findings, 'RedAlert'); // simulate a second scheduled run
+        HealthApprovalService.syncApprovals(r.findings, 'MyOrg');
+        HealthApprovalService.syncApprovals(r.findings, 'MyOrg'); // simulate a second scheduled run
         Test.stopTest();
 
         Integer tier2Count = 0;
@@ -68,7 +68,7 @@ private class HealthApprovalServiceTest {
 
     @IsTest static void approveRemovesItFromPending() {
         HealthScanService.Report r = HealthScanService.scan('RedAlert');
-        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        HealthApprovalService.syncApprovals(r.findings, 'MyOrg');
         List<Health_Approval__c> before = HealthApprovalService.getPendingApprovals();
         System.assert(!before.isEmpty(), 'RedAlert has tier-2 findings to approve');
 
@@ -87,7 +87,7 @@ private class HealthApprovalServiceTest {
 
     @IsTest static void rejectAlsoRemovesItFromPending() {
         HealthScanService.Report r = HealthScanService.scan('RedAlert');
-        HealthApprovalService.syncApprovals(r.findings, 'RedAlert');
+        HealthApprovalService.syncApprovals(r.findings, 'MyOrg');
         List<Health_Approval__c> before = HealthApprovalService.getPendingApprovals();
 
         Test.startTest();

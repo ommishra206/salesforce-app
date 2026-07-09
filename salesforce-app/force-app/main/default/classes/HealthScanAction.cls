@@ -34,11 +34,12 @@ public with sharing class HealthScanAction {
             res.criticalCount = rpt.criticalCount;
             res.summary = rpt.summary;
 
-            // Run the SAME pipeline "Run Scan Now" and the scheduled job use: create the
-            // Tier-2 approvals (human-in-the-loop guardrail) AND push to the configured
-            // channels. Defensive: a delivery hiccup must never fail the agent's reply.
+            // Push to the configured channels so an agent-driven scan actually DELIVERS.
+            // NOTE: no approval sync here — the agent scans Portfolio personas (RedAlert…),
+            // and the approvals queue is THIS org's Tier-2 guardrail (populated only by the
+            // real My Org scan + the scheduled job). Defensive: a delivery hiccup must never
+            // fail the agent's reply.
             try {
-                HealthApprovalService.syncApprovals(rpt.findings, req == null ? null : req.orgPersona);
                 Health_Monitor_Config__mdt cfg = Health_Monitor_Config__mdt.getInstance('Default_Config');
                 HealthAlertDispatcher.dispatchWithConfig(rpt, cfg);
             } catch (Exception e) {
