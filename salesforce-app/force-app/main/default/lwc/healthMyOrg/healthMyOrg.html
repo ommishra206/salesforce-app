@@ -18,29 +18,14 @@
             <lightning-spinner alternative-text="Working" size="small"></lightning-spinner>
         </template>
 
-        <!-- Automated monitoring — the shared org-level scheduler (frequency picker + on/off) -->
-        <div class="slds-m-bottom_medium">
-            <c-health-scheduler></c-health-scheduler>
-        </div>
-
-        <!-- Master switch + manual scan -->
+        <!-- Operational status — a read-only reflection of the policy configured in Customer Health Setup -->
         <div class="slds-box slds-box_x-small slds-m-bottom_medium">
-            <p class="slds-text-title_caps slds-text-color_weak slds-m-bottom_xx-small">Master switch (separate from the schedule above)</p>
-            <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-gutters_x-small">
-                <div class="slds-col slds-p-vertical_xx-small">
-                    <span class={monitoringBadgeClass} title="A config-level kill switch. If blocked, even a scheduled run does nothing — this does not control whether a schedule exists, only whether it's allowed to act.">
+            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap slds-m-bottom_small">
+                <div class="slds-p-vertical_xx-small">
+                    <span class={monitoringBadgeClass} title="Config-level kill switch, set on the Customer Health Setup page. If blocked, even a scheduled run does nothing.">
                         {monitoringLabel}
                     </span>
                 </div>
-            </div>
-
-            <p class="slds-text-body_small slds-text-color_weak slds-m-top_small">
-                Delivery channels — the built-in ones (Slack, Email, in-app Notification) and any apps you add —
-                are shown together under <strong>Connected Channels</strong> below. The master switch lives
-                natively in Setup &gt; Custom Metadata Types &gt; Health Monitor Config.
-            </p>
-
-            <div class="slds-m-top_small">
                 <lightning-button
                     label="Run Scan Now"
                     icon-name="utility:refresh"
@@ -48,6 +33,15 @@
                     disabled={loading}>
                 </lightning-button>
             </div>
+
+            <!-- Read-only automation status; scan mode & frequency are configured in Setup -->
+            <c-health-scheduler></c-health-scheduler>
+
+            <p class="slds-text-body_small slds-text-color_weak slds-m-top_small">
+                Monitoring, scan mode &amp; frequency, detection categories, channel on/off, the severity floor,
+                and guardrails are all configured on the <strong>Customer Health Setup</strong> page. This tab is
+                the operational cockpit — run a scan, review findings, and act on the approvals below.
+            </p>
         </div>
 
         <!-- Latest scan -->
@@ -98,8 +92,16 @@
 
         <c-health-approvals lwc:ref="approvalsCmp"></c-health-approvals>
 
+        <p class="slds-text-body_small slds-text-color_weak slds-m-top_small slds-m-bottom_xx-small">
+            <lightning-icon icon-name="utility:info_alt" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+            Advanced routing — refines the severity floor set in Setup with per-category, per-channel rules.
+        </p>
         <c-health-routing-matrix></c-health-routing-matrix>
 
+        <p class="slds-text-body_small slds-text-color_weak slds-m-top_small slds-m-bottom_xx-small">
+            <lightning-icon icon-name="utility:info_alt" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+            Turn channels on/off in Setup; enter credentials and test connectivity here.
+        </p>
         <c-health-channels></c-health-channels>
     </div>
 </template>
