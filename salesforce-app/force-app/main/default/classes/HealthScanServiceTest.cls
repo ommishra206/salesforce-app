@@ -98,4 +98,40 @@ private class HealthScanServiceTest {
         Test.stopTest();
         System.assertEquals(1, [SELECT COUNT() FROM CronTrigger WHERE CronJobDetail.Name = 'Test Health Scan']);
     }
+
+    @IsTest static void disablingACategoryDropsItAndRenormalizes() {
+        // Full RedAlert scan (all four categories). Security sits at 0 and drags the
+        // weighted score down, so switching Security detection off must both remove the
+        // security findings AND lift the score (the remaining categories renormalize).
+        HealthScanService.Report full = HealthScanService.scan('RedAlert');
+        Set<String> noSecurity = new Set<String>{ 'performance', 'technical_debt', 'unused_resources' };
+
+        HealthScanService.Report gated =
+            HealthScanService.buildReport('RedAlert', 'RedAlert Corp', full.findings, noSecurity);
+
+        System.assert(gated.totalFindings < full.totalFindings, 'security findings should be dropped');
+        System.assert(gated.criticalCount < full.criticalCount, 'security carried criticals');
+        System.assert(gated.score > full.score, 'removing the 0-scoring security category renormalizes the score up');
+        for (HealthScanService.Finding f : gated.findings) {
+            System.assertNotEquals('security', f.category, 'no disabled-category findings survive');
+        }
+    }
+
+    @IsTest static void enabledCategoriesFromConfigNeverEmpty() {
+        System.assertEquals(4, HealthScanService.enabledCategoriesFromConfig(null).size(),
+            'null config → scan everything');
+
+        Health_Monitor_Config__mdt noSec = new Health_Monitor_Config__mdt(
+            Detect_Security__c = false, Detect_Performance__c = true,
+            Detect_Technical_Debt__c = true, Detect_Unused_Resources__c = true);
+        Set<String> en = HealthScanService.enabledCategoriesFromConfig(noSec);
+        System.assertEquals(3, en.size());
+        System.assert(!en.contains('security'));
+
+        Health_Monitor_Config__mdt allOff = new Health_Monitor_Config__mdt(
+            Detect_Security__c = false, Detect_Performance__c = false,
+            Detect_Technical_Debt__c = false, Detect_Unused_Resources__c = false);
+        System.assertEquals(4, HealthScanService.enabledCategoriesFromConfig(allOff).size(),
+            'disabling all four falls back to all four — never scan nothing');
+    }
 }

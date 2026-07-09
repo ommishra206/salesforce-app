@@ -18,6 +18,7 @@ public with sharing class HealthMonitoringAdmin {
         @AuraEnabled public Boolean active;
         @AuraEnabled public String nextFireTime;
         @AuraEnabled public String cronExpression;
+        @AuraEnabled public String cadence;   // the frequency in effect (Hourly…Weekly)
     }
 
     public class ScanAndDispatchResult {
@@ -66,17 +67,40 @@ public with sharing class HealthMonitoringAdmin {
         status.active = !jobs.isEmpty();
         status.nextFireTime = jobs.isEmpty() ? null : String.valueOf(jobs[0].NextFireTime);
         status.cronExpression = jobs.isEmpty() ? null : jobs[0].CronExpression;
+        status.cadence = effectiveCadence();
         return status;
     }
 
-    /** Turns the configured cadence into a real Scheduled Apex job. Idempotent — re-clicking
-     *  aborts any existing job and reschedules, so it's safe to call more than once. */
-    @AuraEnabled
-    public static AutomationStatus enableAutomatedMonitoring() {
+    /** The scan frequency in effect: the runtime override (editable from the console)
+     *  if set, else the Custom Metadata value, else Daily. */
+    public static String effectiveCadence() {
+        Health_Overrides__c o = Health_Overrides__c.getOrgDefaults();
+        if (o != null && String.isNotBlank(o.Scan_Cadence__c)) {
+            return o.Scan_Cadence__c;
+        }
         Health_Monitor_Config__mdt cfg = getConfig();
-        String cadence = (cfg != null && String.isNotBlank(cfg.Scan_Cadence__c)) ? cfg.Scan_Cadence__c : 'Daily';
-        String cron = cronForCadence(cadence);
+        return (cfg != null && String.isNotBlank(cfg.Scan_Cadence__c)) ? cfg.Scan_Cadence__c : 'Daily';
+    }
 
+    /** Turns the chosen cadence into a real Scheduled Apex job. Pass a cadence to set the
+     *  frequency (Hourly / Every6Hours / Every12Hours / Daily / Weekly) — it's saved to the
+     *  runtime override, so changing it here reschedules the ONE org-level job (My Org and
+     *  Portfolio share it). Pass null/blank to (re)enable at the current frequency.
+     *  Idempotent — aborts any existing job and reschedules, safe to call repeatedly. */
+    @AuraEnabled
+    public static AutomationStatus enableAutomatedMonitoring(String cadence) {
+        if (String.isNotBlank(cadence)) {
+            Health_Overrides__c o = Health_Overrides__c.getOrgDefaults();
+            if (o == null) {
+                o = new Health_Overrides__c();
+            }
+            if (o.Id == null) {
+                o.SetupOwnerId = UserInfo.getOrganizationId();
+            }
+            o.Scan_Cadence__c = cadence;
+            upsert o;
+        }
+        String cron = cronForCadence(effectiveCadence());
         for (CronTrigger existing : [
             SELECT Id FROM CronTrigger WHERE CronJobDetail.Name = :JOB_NAME
         ]) {
@@ -95,9 +119,14 @@ public with sharing class HealthMonitoringAdmin {
         }
     }
 
-    static String cronForCadence(String cadence) {
+    // Package-visible so the Customer Health Setup controller can reschedule the one
+    // org-level job to match a saved cadence without duplicating the mapping.
+    public static String cronForCadence(String cadence) {
         if (cadence == 'Hourly') return '0 0 * * * ?';
+        if (cadence == 'Every6Hours') return '0 0 0,6,12,18 * * ?';
+        if (cadence == 'Every12Hours') return '0 0 0,12 * * ?';
         if (cadence == 'Weekly') return '0 0 6 ? * MON';
+        if (cadence == 'Monthly') return '0 0 6 1 * ?'; // 6 AM on the 1st of each month
         return '0 0 6 * * ?'; // Daily at 6 AM — the default
     }
 }

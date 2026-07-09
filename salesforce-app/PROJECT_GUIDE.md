@@ -143,7 +143,7 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 
 **Engine & orchestration**
 - **`HealthOrgScanService`** — the **real live scan of THIS org** (`scanThisOrg()`): live SOQL + OrgLimits (never-logged/dormant users, standalone Modify-All-Data permission sets, API + storage headroom) → real org name + real findings, scored by the same engine. Powers My Org + the scheduled job.
-- **`HealthScanService`** — the scoring engine. Ported from the original Python model. 4 weighted categories; the deterministic **Portfolio personas**; inner `Finding` (category, severity, title, description, suggestedAction, confidence, tier) and `Report` (orgName, score, grade, status, counts, findings, summary). Entry: `scan(persona)`, `scanAll()`.
+- **`HealthScanService`** — the scoring engine. Ported from the original Python model. 4 weighted categories; the deterministic **Portfolio personas**; inner `Finding` (category, severity, title, description, suggestedAction, confidence, tier) and `Report` (orgName, score, grade, status, counts, findings, summary). Entry: `scan(persona)`, `scanAll()`. **Detection-category aware**: `buildReport(..., enabledCategories)` + `enabledCategoriesFromConfig(cfg)` — a category switched off on the Setup page is dropped from the findings AND excluded from the weighted score, which **renormalizes** over the remaining categories (all four on ⇒ identical to before).
 - **`HealthScanAction`** — the `@InvocableMethod` (`Run Customer Health Scan`) both Agentforce and Flow call. Scans, **creates Tier-2 approvals**, and **dispatches** to configured channels. Load-bearing `@InvocableVariable` descriptions (the planner reads them).
 - **`HealthScanSchedule`** — `Schedulable`. The real headless automation. Re-reads `Health_Monitor_Config__mdt` every run; scans, syncs approvals, dispatches. Skips if monitoring is disabled.
 - **`HealthMonitoringAdmin`** — the "My Org" backend. `getConfigForUI()`, `scanMyOrg()` (scan + sync + dispatch, returns `ScanAndDispatchResult`), `getAutomationStatus()`, `enableAutomatedMonitoring()` / `disableAutomatedMonitoring()` (real, idempotent `System.schedule`), `cronForCadence()`.
@@ -156,19 +156,23 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 - **`CustomChannelNotifier`** — Queueable. Delivers to one admin-added `Health_Channel__c` by its raw stored URL.
 
 **Config & guardrails**
+- **`CustomerHealthAgentSetupController`** — the backend for the **Customer Health Setup** page (the admin-friendly front end over `Health_Monitor_Config__mdt`, so admins never edit Custom Metadata by hand). `getConfiguration()` reads every setting from the CMDT (nothing hardcoded); `getHealthSnapshot()` / `runScanNow()` feed the read-only header via the existing scan pipeline; `saveConfiguration(json)` **writes the CMDT back via the Metadata API** — the only supported way to persist a `__mdt` record at runtime (no DML on Custom Metadata). The deploy is deferred to a `@future` to avoid `MIXED_DML_OPERATION` (enqueuing a deploy is DML on the setup `DeployRequest` object; the same request also writes the `Health_Overrides__c` custom setting). Then it reconciles the one org-level scheduled job to match — applying config, not running a scan; all logic stays in Apex.
+- **`HealthConfigDeployCallback`** — `Metadata.DeployCallback`; logs the async CMDT deploy outcome (visible in Setup ▸ Deployment Status). Fire-and-forget.
 - **`HealthRoutingService`** — the routing matrix over `Health_Routing_Rule__c`. `getMatrix()` (12-cell grid), `saveRule()`, `applyPreset('sensible'|'security-first'|'minimal')`, `getRuleMap()`/`routesTo()` used by the dispatcher.
 - **`HealthApprovalService`** — the Tier-2 guardrail over `Health_Approval__c`. `syncApprovals()` (one approval per Tier-2 finding, deduped against **all** prior decisions so nothing re-nags), `getPendingApprovals()`, `decide(id, status)` (validated; records who + when), `getRecentDecisions()`.
 - **`HealthMetricsService`** — how you measure a headless product with no UI. `getMetrics()` computes outcome metrics (orgs monitored, avg score, orgs at risk, open criticals — from a live scan of all orgs) + adoption/trust metrics (approvals pending/approved/rejected, decision rate, MTTA from the approval audit trail, automation on/off, channels connected). All real telemetry; internal-only.
 
-**Tests** (`*Test.cls`): `HealthScanServiceTest`, `HealthMonitoringAdminTest`, `HealthRoutingServiceTest`, `HealthApprovalServiceTest`, `HealthChannelServiceTest`, `HealthMetricsServiceTest`, `HealthOrgScanServiceTest` — **49 tests, 87% coverage.**
+**Tests** (`*Test.cls`): `HealthScanServiceTest`, `HealthMonitoringAdminTest`, `HealthRoutingServiceTest`, `HealthApprovalServiceTest`, `HealthChannelServiceTest`, `HealthMetricsServiceTest`, `HealthOrgScanServiceTest`, `CustomerHealthAgentSetupControllerTest` — **60 tests, 89% coverage.**
 
 ### 5.2 Lightning Web Components (`force-app/main/default/lwc/`)
 
+- **`customerHealthAgentSetup`** — the **Customer Health Setup** page (its own tab, styled like a native Salesforce product): a product-hero header (Status · Last Scan · Health Score · Monitoring Mode · Notification Channels · Automation, with `Run Scan Now` / `Save`) over seven config sections — Monitoring (enable + Scan Mode + Frequency), Health Profile, Detection Categories, Notification Channels (Email/Webhook reveal a field when on), Routing, Guardrails. Presentation-only: reads every value from metadata on load and posts the whole form back on Save; no business logic lives here.
 - **`customerHealthConsole`** — container; `lightning-tabset` with My Org + Portfolio tabs.
 - **`healthMyOrg`** — single-tenant console: automation status, config-level master switch, "Run Scan Now", "Enable/Disable Automated Monitoring", latest scan + findings, and embeds the three child components below.
 - **`healthApprovals`** — Pending Approvals (Approve/Reject) + Recent Decisions history (who/what/when).
 - **`healthRoutingMatrix`** — category-grouped grid; one labeled toggle per channel per severity; per-category "N of 9 routed" badge; presets.
 - **`healthChannels`** — "Connected Channels": built-in channels (read-only status + per-channel **Edit modal** for email recipient / Slack URL+auth method) and admin-added "Other Apps" (add / edit / test / remove).
+- **`healthScheduler`** — reusable **frequency picker + enable/disable + status** for the one org-level scheduled job (Hourly / Every 6h / Every 12h / Daily / Weekly). Embedded in **both** My Org and Portfolio — same shared job, so changing the frequency in either place is consistent. Backed by `Health_Overrides__c.Scan_Cadence__c` (runtime-editable) → `HealthMonitoringAdmin.enableAutomatedMonitoring(cadence)`.
 - **`healthAdmin`** — the Portfolio (internal cross-customer) triage view — SLDS, worst-first customer table + drill-in + push. (Same visual language as My Org.)
 - **`healthMetrics`** — the Metrics (internal) tab: SLDS stat tiles for outcome + adoption/trust metrics, plus the measurement framework (live vs. productionization).
 
@@ -180,9 +184,9 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 - **`Health_Overrides__c`** — Hierarchy Custom Setting; runtime-writable overrides (alert email, Slack URL) for values whose canonical home is CMDT.
 
 ### 5.4 Platform metadata
-- **`applications/Customer_Health.app-meta.xml`** — the Lightning app.
-- **`tabs/Customer_Health.tab-meta.xml`** — the tab.
-- **`flexipages/Customer_Health_Home.flexipage-meta.xml`** — hosts `customerHealthConsole`.
+- **`applications/Customer_Health.app-meta.xml`** — the Lightning app (two tabs: the console + Setup).
+- **`tabs/Customer_Health.tab-meta.xml`** — the console tab. **`tabs/Customer_Health_Setup.tab-meta.xml`** — the Setup tab.
+- **`flexipages/Customer_Health_Home.flexipage-meta.xml`** — hosts `customerHealthConsole`. **`flexipages/Customer_Health_Setup.flexipage-meta.xml`** — hosts `customerHealthAgentSetup` (the Setup page; a managed-package Setup ▸ Agentforce node isn't available to an unmanaged DX project, so a dedicated App Page + tab is the standard equivalent).
 - **`permissionsets/Customer_Health_Admin.permissionset-meta.xml`** — class access, object/field perms, tab/app visibility, Slack External Credential Principal Access.
 - **`notificationtypes/Customer_Health_Alert.notiftype-meta.xml`** — the bell/mobile Custom Notification.
 - **`remoteSiteSettings/`** — `Health_Webhook_Site` (webhook.site), `Health_PagerDuty` (events.pagerduty.com), `Health_Slack` (hooks.slack.com). Pre-authorize the raw-URL callout targets.
@@ -197,15 +201,22 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 ## 6. Data model & configuration reference
 
 ### `Health_Monitor_Config__mdt` (Default_Config) — the org's settings
+Edited entirely from the **Customer Health Setup** page (see below) — no one touches Custom Metadata by hand.
 | Field | Purpose |
 |---|---|
 | `Monitoring_Enabled__c` | Master kill switch (config-level; separate from whether a schedule exists) |
-| `Scan_Cadence__c` | Daily / Weekly → cron |
-| `Slack_Enabled__c` · `Email_Enabled__c` · `Notification_Enabled__c` | Global channel toggles |
-| `Alert_Email__c` | Default digest recipient (overridable at runtime via `Health_Overrides__c`) |
-| `Mock_Profile__c` | Which persona the scheduled/manual scan runs (default `RedAlert`) |
-| `Webhook_Enabled__c` · `Webhook_Credential_Name__c` | The config-driven generic webhook channel |
-| `Minimum_Severity__c` | Legacy (superseded by the routing matrix; kept for compatibility) |
+| `Scan_Mode__c` | `Scheduled` / `EventDriven` / `Both` — how the agent is triggered |
+| `Scan_Cadence__c` | Hourly / Daily / Weekly / Monthly (+ legacy 6h/12h) → cron |
+| `Health_Profile__c` | `Standard` / `SecurityFirst` / `IntegrationHeavy` / `AIReadiness` — score weighting profile |
+| `Detect_Security__c` · `Detect_Performance__c` · `Detect_Technical_Debt__c` · `Detect_Unused_Resources__c` | Per-category detection toggles — **wired into the scorer** (disabled ⇒ dropped + renormalized) |
+| `Slack_Enabled__c` · `Email_Enabled__c` · `Notification_Enabled__c` · `Teams_Enabled__c` | Global channel toggles |
+| `Alert_Email__c` | Default digest recipient (Setup save clears the `Health_Overrides__c` override so this wins) |
+| `Webhook_Enabled__c` · `Webhook_URL__c` · `Webhook_Credential_Name__c` | Generic webhook (URL is the endpoint config; live delivery via a Named Credential) |
+| `Automation_Level__c` | Guardrail policy: `Tier1Only` / `Tier1And2` / `RecommendOnly` |
+| `Mock_Profile__c` | Which persona the Portfolio mock scan uses (default `RedAlert`) |
+| `Minimum_Severity__c` | Routing floor (the per-cell routing matrix is the finer operational control) |
+
+**Writing the CMDT at runtime.** A `__mdt` record can't be touched with DML, so `CustomerHealthAgentSetupController.saveConfiguration()` persists via the **Metadata API** (`Metadata.Operations.enqueueDeployment`, in a `@future` to dodge `MIXED_DML_OPERATION`). The deploy is asynchronous (values apply a few seconds after Save). Crucially, **`HealthScanSchedule` and `HealthScanAction` still read `getInstance('Default_Config')` exactly as before** — the Setup page only edits what they read.
 
 ### Routing matrix (`Health_Routing_Rule__c`) — presets
 - **sensible** (default seed): criticals → email always, + Slack/bell for security; security/perf warnings → email.

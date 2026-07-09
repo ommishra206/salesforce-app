@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Health_Profile__c</fullName>
+    <label>Health Profile</label>
+    <type>Text</type>
+    <length>40</length>
+    <description>Determines how the health score is weighted: Standard, SecurityFirst, IntegrationHeavy, or AIReadiness. Stored in metadata and read by the scoring layer — never hardcoded.</description>
+</CustomField>

@@ -38,7 +38,8 @@ This package is built the way real Salesforce security/health vendors ship (AppO
 | Component | What it is |
 |---|---|
 | **Customer Health** app + tab (`customerHealthConsole` LWC, two tabs) | **My Org** (`healthMyOrg`) — single-tenant, config + automation. **Portfolio** (`healthAdmin`, unchanged) — the vendor's internal cross-customer view. |
-| **Health_Monitor_Config\_\_mdt** (Custom Metadata Type) | This org's own settings: monitoring on/off, cadence, min severity, which channels fire, alert email. Editable natively via Setup, or read-only display in My Org. |
+| **Customer Health Setup** page (`customerHealthAgentSetup` LWC, its own tab) | The admin-friendly front end over the config metadata — a product-style hero (Status · Last Scan · Health Score · Monitoring Mode · Channels · Automation, with Run Scan Now / Save) over seven sections: Monitoring, Health Profile, Detection Categories, Notification Channels, Routing, Guardrails. **Save writes `Health_Monitor_Config__mdt` for real, via the Metadata API** — admins never open Custom Metadata Types by hand. |
+| **Health_Monitor_Config\_\_mdt** (Custom Metadata Type) | This org's own settings: monitoring on/off, scan mode, cadence, health profile, per-category detection, which channels fire, alert email, guardrail tier. Edited from the Setup page above; the scheduled job + Agentforce action read it unchanged. |
 | **HealthMonitoringAdmin** (Apex) | My Org's backend: read config, run a manual scan (which now dispatches to every enabled channel, not just previews), turn automation on/off (real `System.schedule`) |
 | **HealthOrgScanService** (Apex) | **The real live scan of THIS org** — `scanThisOrg()` runs live SOQL + OrgLimits (never-logged/dormant users, standalone Modify-All permission sets, API/storage headroom). Powers My Org + the scheduled job. This is why Run Scan Now shows your real org name + real findings. |
 | **HealthScanService** (Apex) | Your Python scoring engine, ported. 4 weighted categories + the deterministic **Portfolio** personas (RedAlert/BigCo/GreenField) |
@@ -63,7 +64,7 @@ This package is built the way real Salesforce security/health vendors ship (AppO
 | **RedAlert Corp** | **12.5** | **F** | **CRITICAL** | 7 crit · 12 warn · 2 info |
 | BigCo Enterprises | **47.9** | D | CRITICAL | 3 crit · 6 warn · 2 info |
 
-Tests: **49/49 pass, 87% org-wide coverage.**
+Tests: **60/60 pass, 89% org-wide coverage.**
 
 ---
 
@@ -117,17 +118,26 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 ### Beat 0 · Problem — *talk only*
 > "Enterprise Salesforce orgs don't fail loudly — they drift. A dormant admin keeps access, a permission set quietly hands out Modify-All-Data, the API creeps toward its ceiling. Nobody notices, because the one person who could — the admin — has no time to open a dashboard. So I built the opposite of a dashboard: a headless agent that watches continuously, pushes findings to where admins already work, and acts within guardrails. And it's not a mockup — it's running in this Salesforce org right now."
 
-### Beat 1 · My Org — *App Launcher → Customer Health → "My Org" tab* — the automation answer
-*[Open App Launcher → "Customer Health". Land on the "My Org" tab — no dropdown, deliberately.]*
-> "This is what ships when a customer installs this package in their own org. No dropdown, no other customer visible — just this org. Settings are configured once, natively — Setup, Custom Metadata Types, Health Monitor Config — cadence, minimum severity, which channels fire, the alert address. I'm not reinventing Salesforce's own settings UI."
+### Beat 1 · Setup — *App Launcher → Customer Health → "Customer Health Setup" tab* — configure it like a product
+*[Open the Customer Health Setup tab. Let the hero header land first.]*
+> "Before the agent does anything, someone configures it — and I wanted that to feel like a product, not a settings dump. Up top is a live status hero: the agent's active, this org last scored 98/A, it's monitoring on a schedule *plus* events, these channels are wired, and here's the automation posture — Tier 1 automatic, Tier 2 needs a human."
+*[Scroll the seven sections: Monitoring, Health Profile, Detection Categories, Notification Channels, Routing, Guardrails.]*
+> "Everything an admin would tune, in plain language: enable monitoring, scheduled vs event-driven, how often, which detection categories even run, where alerts land, the minimum severity, and how much autonomy the agent gets. Toggle a channel and the hero updates instantly."
+*[Toggle a Detection Category off (or change the frequency), then click Save.]*
+> "Here's the part I'm proud of. Save doesn't write to some shadow table — it writes the actual Custom Metadata record, `Health_Monitor_Config__mdt`, through the **Metadata API**. Custom Metadata can't take normal DML at runtime, so the platform-correct way is an async metadata deploy — which is exactly what this does, in a `@future` so it doesn't collide with the setting writes. The admin never opens Setup → Custom Metadata Types by hand. And nothing downstream changed: the scheduled job and the Agentforce action still read that same metadata — this page just became the friendly way to edit it."
+*[Optional proof: Setup → Custom Metadata Types → Health Monitor Config → the value changed a few seconds after Save.]*
+
+### Beat 2 · My Org — *switch to the "Customer Health" console tab → "My Org"* — the automation answer
+*[Open the console tab. Land on "My Org" — no dropdown, deliberately.]*
+> "This is what ships when a customer installs the package in their own org. No dropdown, no other customer visible — just this org. Policy lives in the Setup page I just showed; this tab is the operational cockpit — run a scan, see findings, manage the live schedule and channels."
 *[Click "Run Scan Now" — a REAL live scan of THIS org. Header shows "Customer Health Platform ORG", ~98/A/HEALTHY, and the real finding "6 active users have never logged in."]*
 > "And to be clear — this isn't a canned demo number. Run Scan Now just ran live SOQL against *this* org: it's the real org name, the real Org ID, and a real finding — six active users who've never logged in, holding licenses. My org's healthy, so it scores an A; the dramatic at-risk examples are the Portfolio segments I'll show next. 'Manual' also doesn't mean 'preview only' — it runs the exact same pipeline the automation does. Check your Slack, your inbox —"
 *[Switch to the Slack tab / Gmail — a fresh message just landed.]*
 > "— that just fired for real, because I clicked a button. The whole point of headless is I shouldn't *need* to click it."
 *[Point at the two status badges: "Config: Monitoring Allowed/Blocked" and the automation badge below it.]*
 > "Two different switches, deliberately labeled apart, because conflating them was the single most confusing thing about an earlier version of this screen. The top one is whether a schedule *exists* — right now it doesn't. The one below is a config-level kill switch that gates whatever *does* run. They're independent on purpose: you can have monitoring allowed but nothing scheduled, or a schedule that's currently blocked."
-*[Click "Enable Automated Monitoring."]*
-> "One click — and now watch: it just called `System.schedule` for real, and the automation badge updates immediately to show the next fire time."
+*[Pick a frequency (Hourly / Every 6h / Every 12h / Daily / Weekly), then click "Enable Automated Monitoring."]*
+> "I pick the cadence — hourly, every six hours, daily, weekly — and one click calls `System.schedule` for real; the status updates immediately to show the frequency and next fire time. Change the frequency later and it reschedules the same job — no duplicates. And this exact control also lives on the Portfolio tab: there's one org-level scheduled job, so setting the frequency in either place is consistent everywhere."
 *[Scroll down to Event Routing.]*
 > "Not every finding should go everywhere. This is the routing matrix, redesigned as a real permissions grid: one card per category, one row per severity, one labeled toggle column per channel — and a live 'N of 9 routed' badge on each category so you can answer 'what's enabled for Security' by reading three rows, not decoding icon states."
 *[Click a toggle, e.g. Performance/Warning → Email.]*
@@ -137,7 +147,7 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 *[Switch to Setup → Scheduled Jobs (or Apex Classes → Scheduled Jobs) — show "Health Monitor - Automated," State: Waiting, next fire time tomorrow 6 AM.]*
 > "That's a real, native Salesforce scheduled job, reading this org's own config every single time it runs. If I flip monitoring off in Setup right now, the next run just skips — no redeploy, no code change. This is genuinely headless from this point forward."
 
-### Beat 2 · Portfolio — *click the "Portfolio — Internal (Customer Success)" tab*
+### Beat 3 · Portfolio — *click the "Portfolio — Internal (Customer Success)" tab*
 *[Click the second tab. Explicitly name the audience shift.]*
 > "Switching audiences — this tab is *not* something a customer ever sees. This is our own internal Customer Success view, across every customer we monitor."
 *[Point at the dropdown: GreenField 100/A, RedAlert 12.5/F, BigCo 47.9/D.]*
@@ -145,9 +155,9 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 *[Click "Push findings now."]*
 > "And I can still trigger a push manually from here — say, ahead of a renewal call."
 *[Point to the bell 🔔 in the top nav — a Custom Notification appears. Then show your inbox — the email digest arrives.]*
-> "A native Salesforce notification just hit the bell and mobile. An email digest landed in the inbox. That's the whole thesis — the value arrived without anyone logging in to look for it. The difference from Beat 1: that push was manual, from an internal ops view. What I just showed you in My Org happens **automatically**, forever, for the customer, without either of us touching it again."
+> "A native Salesforce notification just hit the bell and mobile. An email digest landed in the inbox. That's the whole thesis — the value arrived without anyone logging in to look for it. The difference from Beat 2: that push was manual, from an internal ops view. What I just showed you in My Org happens **automatically**, forever, for the customer, without either of us touching it again."
 
-### Beat 3 · The agent — *Agentforce* — ✅ verified live
+### Beat 4 · The agent — *Agentforce* — ✅ verified live
 *[Open Agent Builder → Customer Health Agent → Conversation Preview. The left "This Subagent's Actions" trace panel shows the reasoning if you expand it — a great visual: Subagent Selected → Reasoning: Action Selection → Action Launched → Input/Output JSON.]*
 > "Now the reasoning layer. This is a real Agentforce agent. I'll just ask it —"
 *[Type: **"Run a health scan for RedAlert Corp."**]*
@@ -157,14 +167,14 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 
 > **Agentforce Builder note:** the action's input now says *leave the org blank for "scan my org"*. If the Conversation Preview still asks "which org?", the action's cached snapshot is stale — either **refresh / remove+re-add** the *Run Customer Health Scan* action on the subagent, or add a Subagent **instruction**: *"When the user asks to scan 'my org' or 'this org', call Run Customer Health Scan with the org left blank — do not ask which org."* Until then, just answer **"my org"** and it runs the real scan.
 
-### Beat 4 · Trust + cadence — *scroll My Org back up to Pending Approvals*
+### Beat 5 · Trust + cadence — *scroll My Org back up to Pending Approvals*
 > "Every action is scoped to blast radius. And I'll be precise about what 'action' means today: the prototype's action is **notify + record a governed decision** — the state-changing remediation is the deliberate next layer, not something I'd fake against synthetic data. Tier 1 — zero risk, like flagging a finding — recorded and pushed, no human needed. Tier 2 — reversible but needs context, like deactivating a dormant admin —"
 *[Point at the Pending Approvals section — these are THIS org's real Tier-2 findings from the live scan, e.g. "6 active users have never logged in." (Only this org's approvals show here — Portfolio/agent persona scans never leak in.)]*
 > "— it proposes and waits for a human. Deliberately not a Slack button — Slack can't verify who clicked it or show full evidence first. This is a real Salesforce record; approving or rejecting is recorded with my name and the exact timestamp. And note these are *my* org's real findings — a healthy org has few, which is the honest picture; the dramatic at-risk examples live in the Portfolio segments."
 *[Click Approve on one. It disappears from Pending, and immediately reappears in Recent Decisions below with your name and timestamp.]*
 > "That's the other half of the journey people usually don't show: it's not just 'click approve and it vanishes' — the decision is recorded, and Recent Decisions is exactly that audit trail, right in the same view. Tier 3 — irreversible, like an org-wide sharing change — it only recommends, no record at all, just a message to a human with full context. And the cadence — that 'Health Monitor - Automated' job in Setup — runs every morning before the admin's first coffee, whether anyone's watching or not, re-checking its own config and creating fresh approvals every time so nothing depends on someone remembering to click a button first."
 
-### Beat 5 · Scale + close — *talk*
+### Beat 6 · Scale + close — *talk*
 > "This is one org. Here's the part that isn't obvious: the tempting design — one central vendor org orchestrating every customer's scan — dies immediately on Salesforce's 100-scheduled-job-per-org cap. So the architecture is the opposite: install in each customer's own org, where one lightweight job reads its own config and acts only if it's due. It scales as fifty thousand independent, isolated installs — not one orchestrator fighting a limit. Each scans on a jittered schedule inside its own API budget, so we never burn a customer's quota. The per-segment weights become profiles applied at onboarding. And the close is the whole point: we didn't build a better dashboard for a problem nobody had. We built the thing that means you never needed one — and it already ran, in this org, while we were talking about it."
 
 ---
@@ -172,7 +182,7 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 ## If it fights back
 - **Email didn't arrive** → Deliverability isn't "All email" (setup step A). The bell notification still fired — lead with that.
 - **Slack silent** → Named Credential not set (step B). Bell + email still work; say "Slack's a Named-Credential config step" and move on.
-- **Agent errors / Agentforce unavailable** → switch to the Flow that calls the same action, or just run the scan from the console (Beat 1–2). The action is identical.
+- **Agent errors / Agentforce unavailable** → switch to the Flow that calls the same action, or just run the scan from the console (Beat 2). The action is identical.
 - **LWC slow to load** → refresh; it calls Apex live.
 - **"Enable Automated Monitoring" seems to do nothing visible** → it's idempotent and silent-success by design; the proof is in Setup → Scheduled Jobs, not the button itself. Always have that tab pre-opened in a second browser tab before the demo.
 - **Automation was already ON from a prior run** → that's fine, even better — say "it's already running, see the next-fire time" instead of re-clicking Enable.

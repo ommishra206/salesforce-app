@@ -1,9 +1,6 @@
 import { LightningElement, track } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getConfigForUI from '@salesforce/apex/HealthMonitoringAdmin.getConfigForUI';
-import getAutomationStatus from '@salesforce/apex/HealthMonitoringAdmin.getAutomationStatus';
-import enableAutomatedMonitoring from '@salesforce/apex/HealthMonitoringAdmin.enableAutomatedMonitoring';
-import disableAutomatedMonitoring from '@salesforce/apex/HealthMonitoringAdmin.disableAutomatedMonitoring';
 import scanMyOrg from '@salesforce/apex/HealthMonitoringAdmin.scanMyOrg';
 
 /**
@@ -15,7 +12,6 @@ import scanMyOrg from '@salesforce/apex/HealthMonitoringAdmin.scanMyOrg';
  */
 export default class HealthMyOrg extends LightningElement {
     @track config;
-    @track automation;
     @track report;
     @track loading = false;
 
@@ -26,9 +22,7 @@ export default class HealthMyOrg extends LightningElement {
     async loadAll() {
         this.loading = true;
         try {
-            const [cfg, auto] = await Promise.all([getConfigForUI(), getAutomationStatus()]);
-            this.config = cfg;
-            this.automation = auto;
+            this.config = await getConfigForUI();
         } catch (e) {
             this.toast('Couldn’t load configuration', this.err(e), 'error');
         } finally {
@@ -59,34 +53,6 @@ export default class HealthMyOrg extends LightningElement {
         if (cmp) cmp.refresh();
     }
 
-    async handleEnable() {
-        this.loading = true;
-        try {
-            this.automation = await enableAutomatedMonitoring();
-            const msg = this.monitoringActive
-                ? `Next run: ${this.formatDate(this.automation.nextFireTime)}. No further action needed.`
-                : `Scheduled for ${this.formatDate(this.automation.nextFireTime)}, but the master switch reads "Monitoring Blocked" — runs will skip until you allow monitoring in Setup.`;
-            this.toast('Automated monitoring is ON', msg, this.monitoringActive ? 'success' : 'warning');
-        } catch (e) {
-            this.toast('Couldn’t enable automation', this.err(e), 'error');
-        } finally {
-            this.loading = false;
-        }
-    }
-
-    async handleDisable() {
-        this.loading = true;
-        try {
-            await disableAutomatedMonitoring();
-            this.automation = await getAutomationStatus();
-            this.toast('Automated monitoring is OFF', 'The scheduled job was removed. Manual scans still work.', 'success');
-        } catch (e) {
-            this.toast('Couldn’t disable automation', this.err(e), 'error');
-        } finally {
-            this.loading = false;
-        }
-    }
-
     // ---- view helpers ----
     // Raw SLDS badge markup (`slds-badge slds-theme_*`) rather than <lightning-badge> —
     // the base component has no color/variant prop, so hand-rolled SLDS is the
@@ -101,18 +67,6 @@ export default class HealthMyOrg extends LightningElement {
     }
     get monitoringLabel() {
         return this.monitoringActive ? 'Config: Monitoring Allowed' : 'Config: Monitoring Blocked';
-    }
-    get automationActive() {
-        return this.automation && this.automation.active;
-    }
-    get automationBadgeClass() {
-        return 'slds-badge ' + (this.automationActive ? 'slds-theme_success' : 'slds-theme_warning');
-    }
-    get automationLabel() {
-        if (!this.automation) return 'Checking…';
-        return this.automationActive
-            ? `Running automatically — next scan ${this.formatDate(this.automation.nextFireTime)}`
-            : 'Not scheduled — only runs when you click Run Scan Now';
     }
     get gradeBadgeClass() {
         const g = this.report && this.report.grade;

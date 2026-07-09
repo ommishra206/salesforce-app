@@ -1,0 +1,109 @@
+.setup-page {
+    max-width: 60rem;
+    margin: 0 auto;
+}
+
+/* ---- hero masthead ---- */
+.hero {
+    background: linear-gradient(135deg, #032d60 0%, #0b5cab 55%, #1589ee 100%);
+    border-radius: 0.75rem;
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(3, 45, 96, 0.25);
+}
+.hero-eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.7rem;
+    opacity: 0.8;
+    margin: 0;
+}
+.hero-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0;
+}
+.hero-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    margin-right: 0.75rem;
+}
+.hero-actions {
+    /* keep the two buttons on their own baseline on wrap */
+    margin-top: 0.25rem;
+}
+
+.hero-stats {
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    padding-top: 1rem;
+}
+.hero-stat {
+    min-width: 9rem;
+    flex: 1 1 9rem;
+    padding: 0.25rem 1rem 0.25rem 0;
+}
+.hero-stat__label {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.65rem;
+    opacity: 0.75;
+    margin: 0 0 0.15rem 0;
+}
+.hero-stat__value {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0;
+    line-height: 1.3;
+}
+.hero-stat__value_strong {
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.status-pill {
+    display: inline-block;
+    padding: 0.1rem 0.6rem;
+    border-radius: 1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.status-pill_active {
+    background: #2e844a;
+    color: #ffffff;
+}
+.status-pill_paused {
+    background: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+/* ---- section cards ---- */
+.section-help {
+    color: #5c5c5c;
+    font-size: 0.85rem;
+    margin: 0.25rem 0 1rem 0;
+}
+.section-status {
+    color: #706e6b;
+    font-size: 0.8rem;
+    font-style: italic;
+}
+.cadence-field,
+.routing-field,
+.channel-field {
+    max-width: 22rem;
+}
+
+/* ---- save bar ---- */
+.save-bar {
+    border-top: 1px solid #e5e5e5;
+    background: #fafaf9;
+    border-radius: 0.5rem;
+}
+.footnote {
+    line-height: 1.4;
+}

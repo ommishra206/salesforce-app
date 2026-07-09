@@ -1,0 +1,40 @@
+<template>
+    <div class="slds-box slds-box_x-small">
+        <div class="slds-media slds-media_center slds-m-bottom_x-small">
+            <div class="slds-media__figure">
+                <lightning-icon icon-name="utility:clock" size="small"></lightning-icon>
+            </div>
+            <div class="slds-media__body">
+                <h3 class="slds-text-heading_small">Automated monitoring</h3>
+                <p class="slds-text-body_small slds-text-color_weak">
+                    One org-level scheduled job — shared by My Org and Portfolio. Change the frequency in either place.
+                </p>
+            </div>
+            <div class="slds-media__figure slds-media__figure_reverse">
+                <span class={badgeClass}>{statusText}</span>
+            </div>
+        </div>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Working" size="small"></lightning-spinner>
+        </template>
+
+        <div class="slds-grid slds-gutters_x-small slds-grid_vertical-align-end slds-wrap">
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12">
+                <lightning-combobox
+                    label="Scan frequency"
+                    value={selectedCadence}
+                    options={cadenceOptions}
+                    onchange={handleCadence}
+                    disabled={loading}>
+                </lightning-combobox>
+            </div>
+            <div class="slds-col slds-no-flex slds-m-top_x-small">
+                <lightning-button variant="brand" label={primaryLabel} icon-name="utility:clock" onclick={handleEnable} disabled={loading}></lightning-button>
+                <template if:true={active}>
+                    <lightning-button variant="destructive-text" label="Disable Automation" icon-name="utility:pause" onclick={handleDisable} disabled={loading} class="slds-m-left_xx-small"></lightning-button>
+                </template>
+            </div>
+        </div>
+    </div>
+</template>

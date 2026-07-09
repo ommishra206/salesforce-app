@@ -14,6 +14,9 @@ public with sharing class HealthOrgScanService {
 
     public static HealthScanService.Report scanThisOrg() {
         Organization org = [SELECT Id, Name FROM Organization LIMIT 1];
+        // Which detection categories are switched on (Customer Health Setup page).
+        Set<String> enabledCategories = HealthScanService.enabledCategoriesFromConfig(
+            HealthMonitoringAdmin.getConfig());
         List<HealthScanService.Finding> findings = new List<HealthScanService.Finding>();
 
         // Unused resources — active users that have never logged in (licenses at risk)
@@ -72,6 +75,6 @@ public with sharing class HealthOrgScanService {
             }
         }
 
-        return HealthScanService.buildReport('MyOrg', org.Name, findings);
+        return HealthScanService.buildReport('MyOrg', org.Name, findings, enabledCategories);
     }
 }
