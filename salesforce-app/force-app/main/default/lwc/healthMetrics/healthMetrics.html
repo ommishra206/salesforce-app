@@ -1,0 +1,122 @@
+<template>
+    <div class="slds-p-around_small">
+
+        <!-- Scope / framing banner -->
+        <div class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-bottom_medium" role="status">
+            <div class="slds-media__figure">
+                <lightning-icon icon-name="utility:metrics" size="x-small" variant="inverse"></lightning-icon>
+            </div>
+            <div class="slds-media__body">
+                <p class="slds-text-body_small">
+                    <strong>Measuring a headless product.</strong> There's no admin dashboard to count logins against — so success is
+                    <strong>outcomes</strong> (are orgs getting healthier, are criticals getting actioned) and <strong>adoption/trust</strong>
+                    (is automation left on, are humans deciding). Internal instrumentation — never shipped to the customer admin.
+                </p>
+            </div>
+        </div>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Loading metrics" size="small"></lightning-spinner>
+        </template>
+
+        <template if:true={m}>
+            <!-- Outcome metrics -->
+            <p class="slds-text-title_caps slds-text-color_weak slds-m-bottom_x-small">Outcome</p>
+            <div class="slds-grid slds-wrap slds-gutters slds-m-bottom_medium">
+                <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                    <div class="slds-box slds-box_x-small tile">
+                        <div class="stat-num">{m.orgsMonitored}</div>
+                        <div class="stat-label">Orgs monitored</div>
+                    </div>
+                </div>
+                <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                    <div class="slds-box slds-box_x-small tile">
+                        <div class={avgScoreClass}>{m.avgScore}</div>
+                        <div class="stat-label">Avg health score</div>
+                    </div>
+                </div>
+                <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                    <div class="slds-box slds-box_x-small tile">
+                        <div class={atRiskClass}>{m.orgsAtRisk}</div>
+                        <div class="stat-label">Orgs at risk</div>
+                    </div>
+                </div>
+                <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                    <div class="slds-box slds-box_x-small tile">
+                        <div class={criticalsClass}>{m.openCriticals}</div>
+                        <div class="stat-label">Open criticals</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Adoption & trust metrics -->
+            <p class="slds-text-title_caps slds-text-color_weak slds-m-bottom_x-small">Adoption &amp; trust</p>
+            <div class="slds-grid slds-wrap slds-gutters slds-m-bottom_medium">
+                <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                    <div class="slds-box slds-box_x-small tile">
+                        <div class="stat-num">{decisionRateDisplay}</div>
+                        <div class="stat-label">Decision rate (decided / total)</div>
+                    </div>
+                </div>
+                <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                    <div class="slds-box slds-box_x-small tile">
+                        <div class="stat-num">{mttaDisplay}</div>
+                        <div class="stat-label">Avg time to decide (MTTA)</div>
+                    </div>
+                </div>
+                <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                    <div class="slds-box slds-box_x-small tile">
+                        <div class="stat-num">{approvedRejectedDisplay}</div>
+                        <div class="stat-label">Approved / Rejected</div>
+                    </div>
+                </div>
+                <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                    <div class="slds-box slds-box_x-small tile">
+                        <div class="stat-num">{m.approvalsPending}</div>
+                        <div class="stat-label">Pending approvals</div>
+                    </div>
+                </div>
+                <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                    <div class="slds-box slds-box_x-small tile">
+                        <div class={automationClass}>{automationDisplay}</div>
+                        <div class="stat-label">Automation</div>
+                    </div>
+                </div>
+                <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                    <div class="slds-box slds-box_x-small tile">
+                        <div class="stat-num">{channelsDisplay}</div>
+                        <div class="stat-label">Channels connected</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- The framework: what we track, and what's live vs. productionization -->
+            <div class="slds-box slds-box_x-small slds-theme_shade">
+                <p class="slds-text-title_bold slds-m-bottom_x-small">The measurement framework</p>
+                <div class="slds-grid slds-wrap slds-gutters">
+                    <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                        <p class="slds-text-title_caps slds-text-color_weak">Outcome</p>
+                        <ul class="slds-list_dotted slds-text-body_small">
+                            <li>Median health-score trend ↑ <em>(needs persisted history — productionization)</em></li>
+                            <li>Time-to-acknowledge a critical (MTTA) <em>— live from the approval audit trail</em></li>
+                            <li>% criticals resolved within SLA <em>(productionization)</em></li>
+                            <li>Repeat-finding rate ↓ <em>(productionization)</em></li>
+                        </ul>
+                    </div>
+                    <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                        <p class="slds-text-title_caps slds-text-color_weak">Adoption &amp; trust</p>
+                        <ul class="slds-list_dotted slds-text-body_small">
+                            <li>% orgs with automation left on <em>— live</em></li>
+                            <li>Deep-link CTA click-through <em>(needs event capture — productionization)</em></li>
+                            <li>Actions approved vs. recommended <em>— live</em></li>
+                            <li>Retention / expansion of monitored orgs, mute rate <em>(productionization)</em></li>
+                        </ul>
+                    </div>
+                </div>
+                <p class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">
+                    Point-in-time today; the italicized items need persisted history or event capture — a clearly-scoped next step.
+                </p>
+            </div>
+        </template>
+    </div>
+</template>

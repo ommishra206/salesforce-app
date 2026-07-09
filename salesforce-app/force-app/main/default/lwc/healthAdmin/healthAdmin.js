@@ -3,35 +3,50 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import scanAll from '@salesforce/apex/HealthScanService.scanAll';
 import sendAlerts from '@salesforce/apex/HealthAlertDispatcher.sendAlerts';
 
-const PERSONAS = [
-    { label: 'GreenField Industries (healthy)', value: 'GreenField' },
-    { label: 'RedAlert Corp (high risk)', value: 'RedAlert' },
-    { label: 'BigCo Enterprises (bloated)', value: 'BigCo' }
-];
+// Worst-first triage order for the Customer Success view.
+const STATUS_ORDER = { CRITICAL: 0, AT_RISK: 1, NEEDS_ATTENTION: 2, HEALTHY: 3 };
 
+function gradeBadge(g) {
+    const theme = g === 'A' || g === 'B' ? 'slds-theme_success' : g === 'C' || g === 'D' ? 'slds-theme_warning' : 'slds-theme_error';
+    return 'slds-badge ' + theme;
+}
+function statusBadge(s) {
+    const theme = s === 'HEALTHY' ? 'slds-theme_success' : s === 'CRITICAL' ? 'slds-theme_error' : 'slds-theme_warning';
+    return 'slds-badge ' + theme;
+}
+function sevBadge(sev) {
+    return 'slds-badge ' + (sev === 'critical' ? 'slds-theme_error' : sev === 'warning' ? 'slds-theme_warning' : 'slds-badge_lightest');
+}
+
+/**
+ * Portfolio — the vendor's INTERNAL Customer Success view. Cross-customer triage:
+ * every monitored org at a glance, worst-first, with drill-in and a manual push
+ * (e.g. ahead of a renewal call). A customer never sees this tab. Same SLDS visual
+ * language as My Org — no bespoke CSS, no cosmetic-only toggles.
+ */
 export default class HealthAdmin extends LightningElement {
-    personaOptions = PERSONAS;
-    @track selected = 'RedAlert';
-    @track report;
+    @track rows = [];
+    @track selected;
+    @track selectedId = 'RedAlert';
     @track loading = false;
-    @track reports = [];
-
-    // channel toggles (visual config; delivery is server-side via Apex)
-    @track channels = [
-        { id: 'notif', label: 'Custom Notification (bell + mobile)', on: true, tag: 'Native' },
-        { id: 'email', label: 'Email', on: true, tag: 'Native' },
-        { id: 'slack', label: 'Slack (Named Credential)', on: true, tag: 'Named Credential' }
-    ];
 
     connectedCallback() {
-        this.loadAll();
+        this.load();
     }
 
-    async loadAll() {
+    async load() {
         this.loading = true;
         try {
-            this.reports = await scanAll();
-            this.pick(this.selected);
+            const reports = await scanAll();
+            this.rows = reports
+                .map((r) => ({
+                    ...r,
+                    gradeBadgeClass: gradeBadge(r.grade),
+                    statusBadgeClass: statusBadge(r.status),
+                    rowClass: r.persona === this.selectedId ? 'slds-theme_shade' : ''
+                }))
+                .sort((a, b) => (STATUS_ORDER[a.status] - STATUS_ORDER[b.status]) || (a.score - b.score));
+            this.pick(this.selectedId);
             return true;
         } catch (e) {
             this.toast('Scan failed', this.err(e), 'error');
@@ -41,75 +56,51 @@ export default class HealthAdmin extends LightningElement {
         }
     }
 
-    handlePersona(e) {
-        this.selected = e.detail.value;
-        this.pick(this.selected);
+    pick(persona) {
+        const r = this.rows.find((x) => x.persona === persona);
+        if (!r) return;
+        this.selectedId = persona;
+        this.selected = {
+            ...r,
+            findings: (r.findings || []).map((f, i) => ({
+                key: i,
+                ...f,
+                sevBadgeClass: sevBadge(f.severity),
+                confPct: Math.round((f.confidence || 0) * 100) + '%'
+            }))
+        };
+        this.rows = this.rows.map((x) => ({ ...x, rowClass: x.persona === persona ? 'slds-theme_shade' : '' }));
     }
 
-    pick(persona) {
-        this.report = (this.reports || []).find((r) => r.persona === persona);
+    handleSelect(e) {
+        this.pick(e.currentTarget.dataset.persona);
     }
 
     async handleRescan() {
-        const ok = await this.loadAll();
-        if (ok) {
-            this.toast('Scan complete', 'Health recomputed for all monitored orgs.', 'success');
-        }
+        const ok = await this.load();
+        if (ok) this.toast('Scans refreshed', 'Health recomputed for all monitored orgs.', 'success');
     }
 
-    async handleSend() {
+    async handlePush() {
         this.loading = true;
         try {
-            const res = await sendAlerts({ persona: this.selected, emailTo: null });
+            const res = await sendAlerts({ persona: this.selectedId, emailTo: null });
             this.toast('Findings pushed', res.message, 'success');
         } catch (e) {
-            this.toast('Send failed', this.err(e), 'error');
+            this.toast('Push failed', this.err(e), 'error');
         } finally {
             this.loading = false;
         }
     }
 
-    toggleChannel(e) {
-        const id = e.currentTarget.dataset.id;
-        this.channels = this.channels.map((c) => (c.id === id ? { ...c, on: !c.on } : c));
-    }
-
-    get decoratedChannels() {
-        return this.channels.map((c) => ({
-            ...c,
-            cssClass: 'chan-toggle ' + (c.on ? 'is-on' : 'is-off'),
-            iconName: c.on ? 'utility:check' : 'utility:close'
-        }));
-    }
-
-    // ---- view helpers ----
-    get gradeClass() {
-        const g = this.report && this.report.grade;
-        if (g === 'A' || g === 'B') return 'grade grade-good';
-        if (g === 'C' || g === 'D') return 'grade grade-warn';
-        return 'grade grade-bad';
-    }
-    get statusClass() {
-        const s = this.report && this.report.status;
-        return 'status ' + (s === 'HEALTHY' ? 'ok' : s === 'CRITICAL' ? 'bad' : 'warn');
-    }
-    get hasFindings() {
-        return this.report && this.report.findings && this.report.findings.length > 0;
-    }
-    get decoratedFindings() {
-        if (!this.report) return [];
-        return this.report.findings.map((f, i) => ({
-            key: i,
-            ...f,
-            sevClass: 'sev sev-' + f.severity,
-            confPct: Math.round((f.confidence || 0) * 100) + '%'
-        }));
+    get hasSelectedFindings() {
+        return this.selected && this.selected.findings && this.selected.findings.length > 0;
     }
 
     err(e) {
         return (e && e.body && e.body.message) || (e && e.message) || 'Unknown error';
     }
-    toast(title, message, variant) {
-        this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
+    toast(t, m, v) {
+        this.dispatchEvent(new ShowToastEvent({ title: t, message: m, variant: v }));
     }
 }

@@ -1,0 +1,17 @@
+.tile {
+    text-align: center;
+    min-height: 5.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.stat-num {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+.stat-label {
+    font-size: 0.75rem;
+    color: #6b748c;
+    margin-top: 0.25rem;
+}

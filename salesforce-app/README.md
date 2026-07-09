@@ -37,7 +37,8 @@ sf org open --target-org healthdev --path lightning/app/Customer_Health
   - `SlackNotifier` — Queueable callout via the `Slack_Webhook` Named Credential
   - `GenericWebhookNotifier` — the org-wide "other apps" channel driven by config: identical shape to `SlackNotifier`, but the Named Credential name comes from `Webhook_Credential_Name__c` instead of being hardcoded
   - `HealthChannelService` + `CustomChannelNotifier` — **self-service** "Other Apps": `getChannels`/`saveChannel`/`deleteChannel`/`setEnabled`/`testChannel` (a synchronous callout for immediate pass/fail) over `Health_Channel__c`; `dispatchToAll()` fans a scan's JSON summary out to every enabled row's stored URL
-  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` + `HealthRoutingServiceTest` + `HealthApprovalServiceTest` + `HealthChannelServiceTest` — 46 tests, 90% org-wide coverage
+  - `HealthMetricsService` — `getMetrics()` for the Metrics tab: outcome metrics (from a live scan of all orgs) + adoption/trust metrics (from the `Health_Approval__c` audit trail, config, and CronTrigger) — how you measure a headless product with no UI
+  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` + `HealthRoutingServiceTest` + `HealthApprovalServiceTest` + `HealthChannelServiceTest` + `HealthMetricsServiceTest` — 48 tests, 90% org-wide coverage
 - **objects/Health_Monitor_Config__mdt/** + **customMetadata/** — this org's own settings (monitoring on/off, cadence, channel toggles incl. the generic webhook, alert email), editable natively via Setup or displayed in My Org
 - **objects/Health_Routing_Rule__c/** — a **List Custom Setting** (not CMDT — it needs live click-to-save writes, which only a Custom Setting/Custom Object supports at runtime)
 - **objects/Health_Approval__c/** — a **Custom Object** (has a lifecycle + audit trail, unlike config) holding Tier-2 findings awaiting human approval
@@ -47,12 +48,13 @@ sf org open --target-org healthdev --path lightning/app/Customer_Health
   `lightning-button-icon-stateful`, `slds-scoped-notification`, `slds-box`/`slds-media`)
   rather than bespoke CSS, so it inherits Salesforce's own visual language, spacing
   scale, and dark-mode support instead of fighting it
-  - `customerHealthConsole` — the container: a `lightning-tabset` with My Org + Portfolio
+  - `customerHealthConsole` — the container: a `lightning-tabset` with My Org + Portfolio + Metrics (the latter two internal-only)
   - `healthMyOrg` — single-tenant console (config display, manual scan, automation toggle, pending approvals, routing matrix, other apps)
   - `healthApprovals` — the real Approve/Reject list plus a Recent Decisions history, embedded inside My Org (not Slack — see DEMO.md Q&A for why)
   - `healthRoutingMatrix` — a category-grouped permissions grid: one card per category, one row per severity, one labeled `lightning-input type="toggle"` column per channel, and a live "N of 9 routed" summary badge per category
   - `healthChannels` — the "Other Apps" list + add form: Save/Test/Enable/Remove against `Health_Channel__c`
-  - `healthAdmin` — the Portfolio view (unchanged): cross-customer comparison for internal ops
+  - `healthAdmin` — the Portfolio view (SLDS): cross-customer worst-first triage table + drill-in + push, for internal ops
+  - `healthMetrics` — the Metrics tab: SLDS stat tiles for outcome + adoption/trust metrics, plus the measurement framework
 - **flexipages / tabs / applications** — the Customer Health Lightning app
 - **permissionsets/** — `Customer_Health_Admin`
 - **notificationtypes/** — `Customer_Health_Alert` custom notification
