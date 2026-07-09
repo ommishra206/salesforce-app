@@ -115,7 +115,15 @@ public with sharing class HealthAlertDispatcher {
                 out.emailSent = true;
                 notes.add('email sent to ' + to);
             } catch (Exception e) {
-                notes.add('email error (check Deliverability = All email): ' + e.getMessage());
+                String em = e.getMessage();
+                if (em != null && em.contains('LIMIT_EXCEEDED')) {
+                    // Developer Edition caps Apex emails to external addresses at ~15/day
+                    // (resets at midnight GMT). Not a config/deliverability problem — and
+                    // far higher in production editions. Bell + Slack still fire.
+                    notes.add('email skipped: daily email limit reached (this edition caps Apex emails/day — resets tomorrow)');
+                } else {
+                    notes.add('email error (check Setup > Deliverability = All email): ' + em);
+                }
             }
         }
 
