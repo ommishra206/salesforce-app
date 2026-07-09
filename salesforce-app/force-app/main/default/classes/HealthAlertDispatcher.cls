@@ -235,7 +235,13 @@ public with sharing class HealthAlertDispatcher {
     }
 
     static String buildEmailBody(HealthScanService.Report rpt, List<HealthScanService.Finding> digestFindings) {
-        String b = rpt.summary + '\n\nTop findings:\n';
+        // The customer admin's success metric, delivered — no dashboard to open. It's
+        // the org's overall health (not the routed subset below). Trend vs. the last
+        // scan (Δ, resolved/new/recurring) arrives once scan history is persisted.
+        String b = 'YOUR HEALTH SCORECARD\n'
+            + '  Score ' + rpt.score + '/100 · Grade ' + rpt.grade + ' · Status ' + rpt.status + '\n'
+            + '  ' + rpt.criticalCount + ' critical · ' + rpt.warningCount + ' warning · ' + rpt.infoCount + ' info\n'
+            + '\nTop findings:\n';
         Integer shown = 0;
         for (HealthScanService.Finding f : digestFindings) {
             if (shown >= 5) break;

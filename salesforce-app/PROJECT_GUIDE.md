@@ -300,6 +300,25 @@ Apex publishes a `Health_Telemetry__e` **Platform Event** (or Change Data Captur
 
 *Interview line:* "I'd instrument it with Platform Events into Data Cloud and visualize in CRM Analytics and Tableau — dogfooding Salesforce's own analytics stack — with Mixpanel/Amplitude available via the same webhook path. The Metrics tab you're seeing is the reference shape of those dashboards."
 
+### How the *customer admin* measures success (≠ the internal Metrics tab)
+
+The Metrics tab is the **vendor's** view (fleet health + adoption/retention). The **customer admin** has a different question — *"is MY org getting healthier, and is this saving me work?"* — and the answer must stay headless: **the admin never opens a metrics dashboard** (that would rebuild the thing we set out to kill). Their metrics are **pushed**, the same way findings are.
+
+| | Customer admin (their org) | Vendor (internal Metrics tab) |
+|---|---|---|
+| Question | Is *my* org getting healthier / is this saving me work? | Is the fleet healthy / are customers adopting & retaining? |
+| Scope | One org, outcome + ROI | Cross-customer + adoption/trust |
+| Delivery | **Pushed** — scorecard in the digest (headless) | Pulled internal dashboard (CS/product) |
+
+**What the admin measures:** health-score **trend** (the north star — 47→68 over a quarter), critical count ↓, risk posture (MFA coverage, over-privileged users revoked), **proactivity** (issues caught before they became incidents; time since last critical), their own time-to-remediate & % findings actioned, and **ROI** (reclaimed licenses $, storage reclaimed, audit-prep time saved).
+
+**How, without a UI:**
+1. **Every scan delivers the top-line metric** — score/grade/status lands in Slack/email each run.
+2. **A pushed scorecard is their success report** — the email digest now leads with `YOUR HEALTH SCORECARD` (score · grade · status · counts). The *trend* form (score Δ, resolved/new/recurring, "0 incidents this month", "20 licenses reclaimed") is the productionization step — it needs persisted scan history.
+3. **My Org is the optional pull surface** — the console is there as the audit/config view if they want to dig in; they never *have* to.
+
+*Interview line:* "The customer admin never opens a metrics dashboard — that would break the headless promise. Their success metric is their org's health trend and risk reduction, pushed as a periodic scorecard, same delivery model as the findings. Score climbing month over month while they spend less time is the product working. The internal Metrics tab is *our* view of the fleet, not theirs."
+
 ---
 
 ## 11. What's real vs. productionization
