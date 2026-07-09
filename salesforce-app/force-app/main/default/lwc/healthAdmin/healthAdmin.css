@@ -1,38 +1,5 @@
-.score-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.score-block { display: flex; align-items: baseline; }
-.score-num { font-size: 2.4rem; font-weight: 700; }
-.score-den { font-size: 1rem; color: #706e6b; margin-left: 2px; }
-
-.grade { font-size: 1.6rem; font-weight: 800; border-radius: 8px; padding: 2px 12px; }
-.grade-good { background: #acf3c3; color: #056127; }
-.grade-warn { background: #ffe5c2; color: #8a4b00; }
-.grade-bad  { background: #feded8; color: #ba0517; }
-
-.status { font-weight: 700; font-size: .8rem; border-radius: 999px; padding: 3px 10px; }
-.status.ok  { background: #acf3c3; color: #056127; }
-.status.warn{ background: #ffe5c2; color: #8a4b00; }
-.status.bad { background: #feded8; color: #ba0517; }
-
-.counts { display: flex; gap: 12px; font-size: .8rem; margin-left: auto; }
-.c-crit { color: #ba0517; font-weight: 700; }
-.c-warn { color: #8a4b00; }
-.c-info { color: #0176d3; }
-
-.channels { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.chan-toggle {
-    display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px;
-    border: 1px solid #dddbda; background: #fff; cursor: pointer; font: inherit;
+/* Portfolio view now uses SLDS utility classes throughout — no bespoke colors,
+   so it stays consistent with My Org and inherits dark-mode support. */
+.slds-media__figure_reverse {
+    margin-left: auto;
 }
-.chan-toggle.is-on { border-color: #2e844a; background: #f2fbf5; }
-.chan-toggle.is-off { opacity: .55; }
-.chan-label { font-weight: 600; }
-.chan-tag { font-size: .65rem; font-weight: 700; color: #0176d3; background: #eef4ff; border-radius: 4px; padding: 1px 6px; }
-
-.f-title { font-weight: 700; }
-.f-desc { color: #444; font-size: .8rem; }
-.f-action { color: #0176d3; font-size: .8rem; }
-
-.sev { font-weight: 700; text-transform: uppercase; font-size: .7rem; border-radius: 4px; padding: 2px 7px; }
-.sev-critical { background: #feded8; color: #ba0517; }
-.sev-warning  { background: #ffe5c2; color: #8a4b00; }
-.sev-info     { background: #eef4ff; color: #0176d3; }

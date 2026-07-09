@@ -2,7 +2,7 @@
 *The single source of truth for the native Salesforce prototype. Everything you need to understand, run, demo, and defend the project lives here. For the minute-by-minute demo script and speaker notes, see [`DEMO.md`](DEMO.md); for the component quick-reference, [`README.md`](README.md).*
 
 **Org:** `jobsforommishra.ad82e50a29c2@agentforce.com` · org id `00DgK00000SyJYm` · CLI alias `healthdev` · Agentforce Developer Edition
-**Status:** 46/46 Apex tests pass, 90% org-wide coverage. Everything below is deployed and verified live.
+**Status:** 48/48 Apex tests pass, 90% org-wide coverage. Everything below is deployed and verified live.
 
 ---
 
@@ -58,12 +58,13 @@ It is built **entirely on native Salesforce primitives** — Apex, Lightning Web
 
 ## 3. The actor model — who sees what
 
-The console (`customerHealthConsole`) is a two-tab Lightning component, deliberately **not** a dropdown pretending to be one screen:
+The console (`customerHealthConsole`) is a three-tab Lightning component, deliberately **not** a dropdown pretending to be one screen. Only the first tab ships to a customer; the other two are the vendor's internal surfaces:
 
 | Tab | Component | Audience | Shows |
 |---|---|---|---|
 | **My Org** | `healthMyOrg` | The customer's own admin, after installing the package in their org | Only their org — config, automation, latest scan, approvals, routing matrix, connected channels. **This is what ships.** |
-| **Portfolio — Internal (Customer Success)** | `healthAdmin` | The *vendor's* own CS/ops team, in the vendor's separate system | Cross-customer comparison (GreenField / RedAlert / BigCo). A customer never sees this. |
+| **Portfolio — Internal (Customer Success)** | `healthAdmin` | The *vendor's* own CS/ops team, in the vendor's separate system | Cross-customer triage, worst-first (GreenField / RedAlert / BigCo): score/grade/status/counts at a glance, drill-in to findings, manual push. A customer never sees this. |
+| **Metrics — Internal** | `healthMetrics` | The vendor's product/CS team | Success instrumentation for a headless product — outcome + adoption/trust metrics from real telemetry. Not shipped to the customer admin. |
 
 **Distribution model:** an AppExchange-style **managed package** installed once inside each customer's own org — the same pattern as AppOmni, Own Company, and Salesforce Security Center. Data isolation is enforced by the org boundary, not by our code being careful.
 
@@ -156,8 +157,9 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 **Config & guardrails**
 - **`HealthRoutingService`** — the routing matrix over `Health_Routing_Rule__c`. `getMatrix()` (12-cell grid), `saveRule()`, `applyPreset('sensible'|'security-first'|'minimal')`, `getRuleMap()`/`routesTo()` used by the dispatcher.
 - **`HealthApprovalService`** — the Tier-2 guardrail over `Health_Approval__c`. `syncApprovals()` (one approval per Tier-2 finding, deduped against **all** prior decisions so nothing re-nags), `getPendingApprovals()`, `decide(id, status)` (validated; records who + when), `getRecentDecisions()`.
+- **`HealthMetricsService`** — how you measure a headless product with no UI. `getMetrics()` computes outcome metrics (orgs monitored, avg score, orgs at risk, open criticals — from a live scan of all orgs) + adoption/trust metrics (approvals pending/approved/rejected, decision rate, MTTA from the approval audit trail, automation on/off, channels connected). All real telemetry; internal-only.
 
-**Tests** (`*Test.cls`): `HealthScanServiceTest`, `HealthMonitoringAdminTest`, `HealthRoutingServiceTest`, `HealthApprovalServiceTest`, `HealthChannelServiceTest` — **46 tests, 90% coverage.**
+**Tests** (`*Test.cls`): `HealthScanServiceTest`, `HealthMonitoringAdminTest`, `HealthRoutingServiceTest`, `HealthApprovalServiceTest`, `HealthChannelServiceTest`, `HealthMetricsServiceTest` — **48 tests, 90% coverage.**
 
 ### 5.2 Lightning Web Components (`force-app/main/default/lwc/`)
 
@@ -166,7 +168,8 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 - **`healthApprovals`** — Pending Approvals (Approve/Reject) + Recent Decisions history (who/what/when).
 - **`healthRoutingMatrix`** — category-grouped grid; one labeled toggle per channel per severity; per-category "N of 9 routed" badge; presets.
 - **`healthChannels`** — "Connected Channels": built-in channels (read-only status + per-channel **Edit modal** for email recipient / Slack URL+auth method) and admin-added "Other Apps" (add / edit / test / remove).
-- **`healthAdmin`** — the Portfolio (internal cross-customer) view.
+- **`healthAdmin`** — the Portfolio (internal cross-customer) triage view — SLDS, worst-first customer table + drill-in + push. (Same visual language as My Org.)
+- **`healthMetrics`** — the Metrics (internal) tab: SLDS stat tiles for outcome + adoption/trust metrics, plus the measurement framework (live vs. productionization).
 
 ### 5.3 Custom objects & config (`force-app/main/default/objects/`)
 - **`Health_Approval__c`** — Custom Object; the Tier-2 approval lifecycle + audit trail.
@@ -267,6 +270,7 @@ Three ways a destination is wired, by design:
 - *Outcome:* median health-score trend ↑, time-to-acknowledge a critical (MTTA), % criticals resolved in SLA, repeat-finding rate ↓.
 - *Adoption:* % of orgs that leave automation enabled (the real trust signal), CTA click-through, approve-vs-recommend ratio, retention/expansion of monitored orgs, mute/unsubscribe rate (the anti-fatigue guardrail).
 - The `Health_Approval__c` records give decision throughput and time-to-decision for free.
+- **There's a live Metrics tab** (internal) in the console that visualizes all of this from real telemetry — so the "how do you measure success with no UI" answer isn't just a talking point, you can show it. It's framed as the vendor's internal instrumentation, never the customer admin's daily surface (the product stays headless for the admin).
 
 ---
 
@@ -280,13 +284,13 @@ Three ways a destination is wired, by design:
 | Agentforce agent + Flow fallback | Recipient groups / on-call rotation instead of single user |
 | Tiered approvals with audit trail | Notification state-diffing (alert on deltas, not the same digest daily) |
 | Routing matrix (gates all 3 channels) · deep-link CTA | Package hardening + clean install/upgrade flow |
-| 46 tests / 90% coverage | — |
+| 48 tests / 90% coverage | — |
 
 ---
 
 ## 12. Testing
 
-- **46 tests, 90% org-wide coverage.** Run: `sf apex run test --test-level RunLocalTests --code-coverage --wait 10 --target-org healthdev`.
+- **48 tests, 90% org-wide coverage.** Run: `sf apex run test --test-level RunLocalTests --code-coverage --wait 10 --target-org healthdev`.
 - Notable coverage: the routing matrix gates **all** channels (a test enforces that `minimal` → email/bell skipped, Slack fires); the no-rules fallback; decided approvals don't re-nag; `decide()` rejects invalid status; Slack URL + email overrides round-trip; the built-in channel list reflects config.
 - **Gotchas baked into the tests:** `CronTrigger` is setup-level state (not reset between runs) — schedule tests disable first; Queueable callout coverage needs `Test.setMock(HttpCalloutMock…)` and the enqueue is guarded by `!Test.isRunningTest()`; a `fieldPermissions` entry for a **required** field fails deploy (so `Webhook_URL__c`/`Finding_Title__c` are intentionally absent from the perm set); `@AuraEnabled(cacheable=true)` reads re-fetched after a DML must NOT be cacheable (stale-data bug).
 

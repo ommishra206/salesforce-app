@@ -20,7 +20,7 @@ Nothing here is a mockup — every item below is deployed and verified live agai
 8. **Generic webhook channel + full SLDS UX pass** — one config-driven `GenericWebhookNotifier` reaches any destination that takes a JSON POST (Teams, PagerDuty, ServiceNow, a SIEM) via a Named Credential; all three LWCs rebuilt with real SLDS/Lightning base components instead of ad-hoc CSS.
 9. **UX critique fixes + self-service "Other Apps"** — added a Recent Decisions history so Approve/Reject has a visible "what happens next"; redesigned the routing matrix into a real permissions grid; fixed a labeling collision that made a config-level switch look like the automation schedule state; and shipped a genuinely self-service "Other Apps" channel manager (`Health_Channel__c` + `HealthChannelService` + `healthChannels` LWC) — an admin adds any webhook URL from the UI, no Setup trip, no Apex, no deploy.
 
-Current state: **46/46 tests pass, 90% org-wide coverage**, all four consoles (My Org config, routing matrix, approvals, other apps) verified live in the org, not just in tests. The routing matrix gates **all three** channels (Slack, email, bell), not just email; with no rules seeded it falls back to sending everything, so a fresh install is never silently muted.
+Current state: **48/48 tests pass, 90% org-wide coverage**, all four consoles (My Org config, routing matrix, approvals, other apps) verified live in the org, not just in tests. The routing matrix gates **all three** channels (Slack, email, bell), not just email; with no rules seeded it falls back to sending everything, so a fresh install is never silently muted.
 
 ---
 
@@ -60,7 +60,7 @@ This package is built the way real Salesforce security/health vendors ship (AppO
 | **RedAlert Corp** | **12.5** | **F** | **CRITICAL** | 7 crit · 12 warn · 2 info |
 | BigCo Enterprises | **47.9** | D | CRITICAL | 3 crit · 6 warn · 2 info |
 
-Tests: **46/46 pass, 90% org-wide coverage.**
+Tests: **48/48 pass, 90% org-wide coverage.**
 
 ---
 
