@@ -12,9 +12,9 @@ public with sharing class HealthScanSchedule implements Schedulable {
         if (cfg != null && cfg.Monitoring_Enabled__c == false) {
             return; // admin turned monitoring off — skip this run entirely
         }
-        String profile = (cfg != null && String.isNotBlank(cfg.Mock_Profile__c)) ? cfg.Mock_Profile__c : 'RedAlert';
-        HealthScanService.Report rpt = HealthScanService.scan(profile);
-        HealthApprovalService.syncApprovals(rpt.findings, profile);
+        // A REAL scan of this org — the automation watches the org it's installed in.
+        HealthScanService.Report rpt = HealthOrgScanService.scanThisOrg();
+        HealthApprovalService.syncApprovals(rpt.findings, rpt.persona);
         HealthAlertDispatcher.dispatchWithConfig(rpt, cfg);
     }
 }
