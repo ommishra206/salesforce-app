@@ -4,6 +4,11 @@ A deployable Salesforce DX package: the Headless Customer Health Agent as native
 Apex + LWC + Agentforce-callable action + native delivery, for an Agentforce
 Developer Edition org.
 
+> **📘 Start here:** [`PROJECT_GUIDE.md`](PROJECT_GUIDE.md) is the single end-to-end
+> document — architecture, every component, data model, setup, demo, trust, scale,
+> metrics, Q&A, and glossary. This README is the quick component reference; `DEMO.md`
+> is the click-by-click demo script.
+
 **Actor model:** this package is built to be installed once inside **each customer's
 own org** — no cross-customer visibility inside an install. The console has two tabs:
 **My Org** (single-tenant — what a real customer's admin sees and configures) and

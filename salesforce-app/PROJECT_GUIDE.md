@@ -1,0 +1,339 @@
+# Headless Customer Health Agent — End-to-End Project Guide
+*The single source of truth for the native Salesforce prototype. Everything you need to understand, run, demo, and defend the project lives here. For the minute-by-minute demo script and speaker notes, see [`DEMO.md`](DEMO.md); for the component quick-reference, [`README.md`](README.md).*
+
+**Org:** `jobsforommishra.ad82e50a29c2@agentforce.com` · org id `00DgK00000SyJYm` · CLI alias `healthdev` · Agentforce Developer Edition
+**Status:** 46/46 Apex tests pass, 90% org-wide coverage. Everything below is deployed and verified live.
+
+---
+
+## Table of contents
+1. [What this is (TL;DR)](#1-what-this-is-tldr)
+2. [The case study and how we answer it](#2-the-case-study-and-how-we-answer-it)
+3. [The actor model — who sees what](#3-the-actor-model--who-sees-what)
+4. [End-to-end architecture & data flow](#4-end-to-end-architecture--data-flow)
+5. [Complete component inventory](#5-complete-component-inventory)
+6. [Data model & configuration reference](#6-data-model--configuration-reference)
+7. [The headless pipeline, step by step](#7-the-headless-pipeline-step-by-step)
+8. [Channels & the "Other Apps" story](#8-channels--the-other-apps-story)
+9. [Trust & safety](#9-trust--safety)
+10. [Segments · Scale · Metrics](#10-segments--scale--metrics)
+11. [What's real vs. productionization](#11-whats-real-vs-productionization)
+12. [Testing](#12-testing)
+13. [Setup & deploy runbook](#13-setup--deploy-runbook)
+14. [Demo run of show](#14-demo-run-of-show)
+15. [Interviewer Q&A](#15-interviewer-qa)
+16. [Glossary](#16-glossary)
+17. [Known limitations & follow-ups](#17-known-limitations--follow-ups)
+
+---
+
+## 1. What this is (TL;DR)
+
+A **Headless Customer Health Agent**: an autonomous system that continuously monitors a customer's Salesforce org, scores its health across four risk categories, and **pushes** findings to where admins already work (Slack, email, in-app/mobile, and any webhook app) — with a one-click CTA back into Salesforce to act on them under tiered guardrails. It is **headless** because the value arrives without anyone logging into a dashboard.
+
+It is built **entirely on native Salesforce primitives** — Apex, Lightning Web Components, Custom Metadata/Settings/Objects, Scheduled Apex, Named Credentials/Remote Site Settings, Custom Notifications, and an **Agentforce agent** — deployed as an AppExchange-style managed package that installs inside each customer's own org.
+
+**The one honest framing:** every *mechanism* is real (scoring, delivery, scheduling, the agent, the UI, approvals). The scanned *dataset* is deterministic mock "personas," and remediation actions are recorded but not executed — both are deliberate, clearly-scoped productionization steps, not hidden gaps.
+
+---
+
+## 2. The case study and how we answer it
+
+> *Design and prototype a Headless Customer Health Agent that continuously monitors a customer's Salesforce environment and delivers value without a UI.*
+
+| The brief asks… | Our answer | Where it lives |
+|---|---|---|
+| **What does it detect?** | 4 weighted categories — Security (40%), Performance (25%), Technical Debt (20%), Unused Resources (15%) → a 0–100 score, letter grade, and status. Each finding has a severity, confidence, suggested action, and risk **tier**. | `HealthScanService` |
+| **How does it surface findings?** | Push, not pull: Custom Notification (bell + mobile), Email, Slack, a generic Webhook, and self-service "Other Apps". A routing matrix decides which findings reach which channel; every message carries a deep-link CTA back into the console. | `HealthAlertDispatcher`, `HealthRoutingService`, channel notifiers |
+| **Can it take action? Under what guardrails?** | Tiered by blast radius: **Tier 1** auto (record + notify), **Tier 2** approve (a named human decides in the system of record, with an audit trail), **Tier 3** recommend-only. *Execution of the remediation is the deliberate next layer.* | `HealthApprovalService`, `Health_Approval__c` |
+| **Who is it for + how measure success without a UI?** | The customer's own admin (single-tenant "My Org"); success = outcome metrics (score trend, time-to-acknowledge, % criticals resolved) + adoption metrics (% orgs with automation left on, CTA click-through, approve-vs-recommend ratio, retention). | Actor model + metrics section |
+
+**Key considerations the brief flags:**
+- *Why headless over a dashboard?* → The scarce resource is admin **attention**, not information. A dashboard adds a thing to check; a headless agent removes the need to check.
+- *Trust when acting autonomously?* → Authority scales with reversibility (the tiers); consequential actions require a named human in the system of record; everything is audited; the AI runs inside the Einstein Trust Layer.
+- *Segments define health differently?* → One universal engine, per-segment **weight profiles** + routing presets applied at onboarding. Parameterize, don't fork.
+- *Scale 1 → 50,000?* → **Don't centralize** (one vendor org orchestrating everyone dies on the 100-scheduled-job-per-org cap). Install per org; each runs one lightweight config-driven job in its own API budget on a jittered schedule.
+
+---
+
+## 3. The actor model — who sees what
+
+The console (`customerHealthConsole`) is a two-tab Lightning component, deliberately **not** a dropdown pretending to be one screen:
+
+| Tab | Component | Audience | Shows |
+|---|---|---|---|
+| **My Org** | `healthMyOrg` | The customer's own admin, after installing the package in their org | Only their org — config, automation, latest scan, approvals, routing matrix, connected channels. **This is what ships.** |
+| **Portfolio — Internal (Customer Success)** | `healthAdmin` | The *vendor's* own CS/ops team, in the vendor's separate system | Cross-customer comparison (GreenField / RedAlert / BigCo). A customer never sees this. |
+
+**Distribution model:** an AppExchange-style **managed package** installed once inside each customer's own org — the same pattern as AppOmni, Own Company, and Salesforce Security Center. Data isolation is enforced by the org boundary, not by our code being careful.
+
+---
+
+## 4. End-to-end architecture & data flow
+
+```
+                    ┌─────────────────────────────────────────────────┐
+   Cadence          │   Health_Monitor_Config__mdt  (Custom Metadata)  │  ← admin edits in Setup
+   (Scheduled Apex) │   monitoring on/off · cadence · channel toggles  │
+        │           │   alert email · mock profile · webhook cred      │
+        ▼           └─────────────────────────────────────────────────┘
+ HealthScanSchedule ──reads config──┐
+        │                           ▼
+        │                    HealthScanService.scan(persona)
+        │                    → Report { score, grade, status, findings[] }
+        │                           │
+        │                           ├──► HealthApprovalService.syncApprovals()  → Health_Approval__c (Tier-2 queue)
+        │                           │
+        │                           ▼
+        │                    HealthAlertDispatcher.dispatchWithConfig(report, cfg)
+        │                           │  (gated by config toggles + the routing matrix)
+        │        ┌──────────────────┼───────────────────┬───────────────┬──────────────────┐
+        │        ▼                  ▼                    ▼               ▼                  ▼
+        │  Custom Notification    Email            SlackNotifier   GenericWebhook    HealthChannelService
+        │   (bell + mobile)   (digest + CTA)    (Named Cred OR    Notifier (config   .dispatchToAll()
+        │                                        override URL)     Named Cred)       → CustomChannelNotifier
+        │                                                                             (each Health_Channel__c)
+        │                            every message carries a deep-link CTA ──────────► /lightning/app/Customer_Health
+        │
+   Also invoked by:
+   • HealthScanAction  (@InvocableMethod)  ← Agentforce agent AND Flow  (scan + syncApprovals + dispatch)
+   • HealthMonitoringAdmin.scanMyOrg()     ← "Run Scan Now" button in My Org
+   • HealthAlertDispatcher.sendAlerts()    ← "Push findings now" in Portfolio
+```
+
+**The keystone:** the scan is exposed as a single `@InvocableMethod` (`HealthScanAction`) called by the Agentforce agent, a Flow, the scheduled job, and the UI. The AI is the brain; the invocable is the hands; the AI layer is swappable, not load-bearing.
+
+---
+
+## 5. Complete component inventory
+
+Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, package dir `force-app`).
+
+### 5.1 Apex classes (`force-app/main/default/classes/`)
+
+**Engine & orchestration**
+- **`HealthScanService`** — the scoring engine. Ported from the original Python model. 4 weighted categories; deterministic personas; inner `Finding` (category, severity, title, description, suggestedAction, confidence, tier) and `Report` (orgName, score, grade, status, counts, findings, summary). Entry: `scan(persona)`, `scanAll()`.
+- **`HealthScanAction`** — the `@InvocableMethod` (`Run Customer Health Scan`) both Agentforce and Flow call. Scans, **creates Tier-2 approvals**, and **dispatches** to configured channels. Load-bearing `@InvocableVariable` descriptions (the planner reads them).
+- **`HealthScanSchedule`** — `Schedulable`. The real headless automation. Re-reads `Health_Monitor_Config__mdt` every run; scans, syncs approvals, dispatches. Skips if monitoring is disabled.
+- **`HealthMonitoringAdmin`** — the "My Org" backend. `getConfigForUI()`, `scanMyOrg()` (scan + sync + dispatch, returns `ScanAndDispatchResult`), `getAutomationStatus()`, `enableAutomatedMonitoring()` / `disableAutomatedMonitoring()` (real, idempotent `System.schedule`), `cronForCadence()`.
+
+**Delivery**
+- **`HealthAlertDispatcher`** — central dispatch. `dispatch()` (Portfolio, all channels, no gating), `dispatchWithConfig(rpt, cfg)` (automated/manual — gated by config + routing matrix). Routing matrix now gates **all three** channels (email, Slack, bell); falls back to sending everything when no rules are seeded. Builds email/Slack bodies from the routed subset, adds the **deep-link CTA** (`consoleUrl()`). `DispatchResult` reports what fired.
+- **`SlackNotifier`** — Queueable callout. Prefers a console-set override URL (`Health_Overrides__c.Slack_Webhook_URL__c`), else the `Slack_Webhook` Named Credential.
+- **`GenericWebhookNotifier`** — Queueable. Config-driven "other apps" via a Named Credential named in `Webhook_Credential_Name__c`. Same JSON payload, zero new Apex per destination.
+- **`HealthChannelService`** — self-service channel manager over `Health_Channel__c`: `getChannels`, `saveChannel`, `updateChannel`, `deleteChannel`, `setEnabled`, `testChannel` (synchronous callout for instant pass/fail), `dispatchToAll`. Also owns the runtime overrides: `getBuiltInChannels`, `getAlertEmail`/`updateAlertEmail`, `getSlackWebhookInfo`/`updateSlackWebhook`/`clearSlackWebhook`, `effectiveAlertEmail`/`effectiveSlackWebhookUrl`.
+- **`CustomChannelNotifier`** — Queueable. Delivers to one admin-added `Health_Channel__c` by its raw stored URL.
+
+**Config & guardrails**
+- **`HealthRoutingService`** — the routing matrix over `Health_Routing_Rule__c`. `getMatrix()` (12-cell grid), `saveRule()`, `applyPreset('sensible'|'security-first'|'minimal')`, `getRuleMap()`/`routesTo()` used by the dispatcher.
+- **`HealthApprovalService`** — the Tier-2 guardrail over `Health_Approval__c`. `syncApprovals()` (one approval per Tier-2 finding, deduped against **all** prior decisions so nothing re-nags), `getPendingApprovals()`, `decide(id, status)` (validated; records who + when), `getRecentDecisions()`.
+
+**Tests** (`*Test.cls`): `HealthScanServiceTest`, `HealthMonitoringAdminTest`, `HealthRoutingServiceTest`, `HealthApprovalServiceTest`, `HealthChannelServiceTest` — **46 tests, 90% coverage.**
+
+### 5.2 Lightning Web Components (`force-app/main/default/lwc/`)
+
+- **`customerHealthConsole`** — container; `lightning-tabset` with My Org + Portfolio tabs.
+- **`healthMyOrg`** — single-tenant console: automation status, config-level master switch, "Run Scan Now", "Enable/Disable Automated Monitoring", latest scan + findings, and embeds the three child components below.
+- **`healthApprovals`** — Pending Approvals (Approve/Reject) + Recent Decisions history (who/what/when).
+- **`healthRoutingMatrix`** — category-grouped grid; one labeled toggle per channel per severity; per-category "N of 9 routed" badge; presets.
+- **`healthChannels`** — "Connected Channels": built-in channels (read-only status + per-channel **Edit modal** for email recipient / Slack URL+auth method) and admin-added "Other Apps" (add / edit / test / remove).
+- **`healthAdmin`** — the Portfolio (internal cross-customer) view.
+
+### 5.3 Custom objects & config (`force-app/main/default/objects/`)
+- **`Health_Approval__c`** — Custom Object; the Tier-2 approval lifecycle + audit trail.
+- **`Health_Channel__c`** — Custom Object; admin-added "Other Apps" destinations.
+- **`Health_Monitor_Config__mdt`** — Custom Metadata Type; this org's settings (one record: `Default_Config`).
+- **`Health_Routing_Rule__c`** — List Custom Setting; the routing matrix (needs runtime writes → not CMDT).
+- **`Health_Overrides__c`** — Hierarchy Custom Setting; runtime-writable overrides (alert email, Slack URL) for values whose canonical home is CMDT.
+
+### 5.4 Platform metadata
+- **`applications/Customer_Health.app-meta.xml`** — the Lightning app.
+- **`tabs/Customer_Health.tab-meta.xml`** — the tab.
+- **`flexipages/Customer_Health_Home.flexipage-meta.xml`** — hosts `customerHealthConsole`.
+- **`permissionsets/Customer_Health_Admin.permissionset-meta.xml`** — class access, object/field perms, tab/app visibility, Slack External Credential Principal Access.
+- **`notificationtypes/Customer_Health_Alert.notiftype-meta.xml`** — the bell/mobile Custom Notification.
+- **`remoteSiteSettings/`** — `Health_Webhook_Site` (webhook.site), `Health_PagerDuty` (events.pagerduty.com), `Health_Slack` (hooks.slack.com). Pre-authorize the raw-URL callout targets.
+- **`customMetadata/Health_Monitor_Config.Default_Config.md-meta.xml`** — the one config record.
+
+### 5.5 Scripts (`scripts/`) & docs
+- `run-scan.apex` (scan + dispatch), `schedule-scan.apex` (enable automation), `disable-automation.apex` (before deploys touching the scheduled chain), `seed-routing-matrix.apex` (seed the `sensible` preset).
+- Docs: `PROJECT_GUIDE.md` (this file), `DEMO.md` (demo script + Q&A), `DECK_SPEAKER_NOTES.md`, `README.md`, `Headless_Customer_Health_Agent.pptx`.
+
+---
+
+## 6. Data model & configuration reference
+
+### `Health_Monitor_Config__mdt` (Default_Config) — the org's settings
+| Field | Purpose |
+|---|---|
+| `Monitoring_Enabled__c` | Master kill switch (config-level; separate from whether a schedule exists) |
+| `Scan_Cadence__c` | Daily / Weekly → cron |
+| `Slack_Enabled__c` · `Email_Enabled__c` · `Notification_Enabled__c` | Global channel toggles |
+| `Alert_Email__c` | Default digest recipient (overridable at runtime via `Health_Overrides__c`) |
+| `Mock_Profile__c` | Which persona the scheduled/manual scan runs (default `RedAlert`) |
+| `Webhook_Enabled__c` · `Webhook_Credential_Name__c` | The config-driven generic webhook channel |
+| `Minimum_Severity__c` | Legacy (superseded by the routing matrix; kept for compatibility) |
+
+### Routing matrix (`Health_Routing_Rule__c`) — presets
+- **sensible** (default seed): criticals → email always, + Slack/bell for security; security/perf warnings → email.
+- **security-first**: security criticals everywhere; other criticals → Slack+email.
+- **minimal**: only criticals → Slack.
+> If **no** rules are seeded, the dispatcher sends everything (matrix is an opt-in refinement, never a silent mute).
+
+### `Health_Overrides__c` (Hierarchy Custom Setting) — runtime-editable
+`Alert_Email__c`, `Slack_Webhook_URL__c`. When set, they win over the CMDT / Named Credential. Editable from the Connected Channels Edit modals.
+
+### Personas (deterministic mock; mirrors the Python engine)
+| Org | Score | Grade | Status | Findings |
+|---|---|---|---|---|
+| GreenField Industries | 100.0 | A | HEALTHY | 0 |
+| RedAlert Corp | 12.5 | F | CRITICAL | 7 crit · 12 warn · 2 info |
+| BigCo Enterprises | 47.9 | D | CRITICAL | 3 crit · 6 warn · 2 info |
+
+Grade bands: A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, F < 40. Status is CRITICAL at ≥ 3 critical findings.
+
+---
+
+## 7. The headless pipeline, step by step
+
+1. **Trigger** — the scheduled job fires on cadence (or the admin clicks Run Scan Now, or the agent is asked, or Portfolio pushes).
+2. **Config read** — `Health_Monitor_Config__mdt` is read live. If monitoring is disabled, the scheduled run skips.
+3. **Scan** — `HealthScanService.scan(profile)` returns a scored `Report`.
+4. **Approvals** — `syncApprovals()` creates one `Health_Approval__c` per Tier-2 finding (deduped against all prior decisions).
+5. **Route** — for each channel, `HealthAlertDispatcher` computes the routed finding subset via the matrix (or all findings if no rules). A channel with an empty routed subset is skipped.
+6. **Deliver** — Custom Notification, Email (digest), Slack (Queueable), generic Webhook (Queueable), and each enabled `Health_Channel__c` (Queueable). Every message includes the **deep-link CTA**.
+7. **Act** — the admin clicks the CTA → lands in the console → approves/rejects Tier-2 items; the decision is recorded with their name + timestamp and moves to Recent Decisions.
+
+---
+
+## 8. Channels & the "Other Apps" story
+
+Three ways a destination is wired, by design:
+1. **Built-in** (Slack, Email, in-app Notification) — toggled in Setup (Custom Metadata); Slack's URL and the email recipient are editable from the console via `Health_Overrides__c`.
+2. **Config-driven webhook** — one Named Credential named in config reaches any JSON endpoint.
+3. **Self-service "Other Apps"** — an admin adds Teams/PagerDuty/ServiceNow/SIEM from the UI (a `Health_Channel__c` record), tests it live, edits/removes it — no Apex, no deploy.
+
+**The hard platform constraint (a strength to name, not hide):** Apex cannot call out to a domain that isn't pre-authorized via a Remote Site Setting or Named Credential — a security boundary against arbitrary-URL exfiltration. `webhook.site`, PagerDuty, and Slack ship pre-authorized. A genuinely new domain (a specific Teams tenant, a customer's ServiceNow) needs one Setup step, and the **Test button surfaces exactly that** instead of failing silently. Doing it programmatically would need the async Metadata API — real complexity for a marginal win.
+
+---
+
+## 9. Trust & safety
+
+- **Authority scales with reversibility** — the tiers. Tier 1 (zero-risk) acts and logs; Tier 2 (reversible-but-consequential) proposes and waits for a human; Tier 3 (irreversible/org-wide) only recommends.
+- **Decide in the system of record, not a chat button** — a blind one-tap Slack approval has no evidence or audit at the moment of decision. Slack/email carry a CTA; the decision happens in Salesforce with full findings and your name attached.
+- **Audit trail** — every decision records `Decided_By__c` + `Decided_Date__c`; every push is logged in the dispatch result.
+- **Governed AI** — Agentforce runs inside the Einstein Trust Layer (no training on customer data; PII/toxicity guardrails).
+- **Least privilege** — the package runs as an inspectable, revocable permission set.
+- **Honest boundary** — today the "action" is notify + record a decision. State-changing remediation (deactivate the user, delete the permission-set assignment) is the deliberate next layer, with before-state capture for rollback. Not faked against synthetic data.
+
+---
+
+## 10. Segments · Scale · Metrics
+
+**Segments** — "health" differs by customer. One universal detection engine; the scoring **weights** and **routing posture** are the per-segment configuration (a profile applied at onboarding). A retailer's 94 and a bank's 94 mean different things by design. Presets let an admin pick a posture, not hand-tune 12 cells.
+
+**Scale (1 → 50,000)** — you don't centralize. A single vendor org orchestrating every customer's scan hits Salesforce's **100-scheduled-job-per-org cap** at customer 101. So the package installs into each customer's own org, where one lightweight config-driven job reads its own config and acts only if due. It scales as N independent, isolated installs — each in its own API budget, on a jittered schedule — not one orchestrator fighting a platform limit.
+
+**Metrics without a UI** — you can't count logins, so split it:
+- *Outcome:* median health-score trend ↑, time-to-acknowledge a critical (MTTA), % criticals resolved in SLA, repeat-finding rate ↓.
+- *Adoption:* % of orgs that leave automation enabled (the real trust signal), CTA click-through, approve-vs-recommend ratio, retention/expansion of monitored orgs, mute/unsubscribe rate (the anti-fatigue guardrail).
+- The `Health_Approval__c` records give decision throughput and time-to-decision for free.
+
+---
+
+## 11. What's real vs. productionization
+
+| Real & live in the org | The productionization path |
+|---|---|
+| Scoring engine (Apex) | Swap synthetic personas for live Tooling/Metadata API scans |
+| Native push: bell, email, Slack, webhook, self-service channels | Wire Tier-2 "approve" to the real remediation mutation (+ rollback) |
+| Scheduled automation (`System.schedule`), config-driven | Per-segment weight profiles applied at onboarding |
+| Agentforce agent + Flow fallback | Recipient groups / on-call rotation instead of single user |
+| Tiered approvals with audit trail | Notification state-diffing (alert on deltas, not the same digest daily) |
+| Routing matrix (gates all 3 channels) · deep-link CTA | Package hardening + clean install/upgrade flow |
+| 46 tests / 90% coverage | — |
+
+---
+
+## 12. Testing
+
+- **46 tests, 90% org-wide coverage.** Run: `sf apex run test --test-level RunLocalTests --code-coverage --wait 10 --target-org healthdev`.
+- Notable coverage: the routing matrix gates **all** channels (a test enforces that `minimal` → email/bell skipped, Slack fires); the no-rules fallback; decided approvals don't re-nag; `decide()` rejects invalid status; Slack URL + email overrides round-trip; the built-in channel list reflects config.
+- **Gotchas baked into the tests:** `CronTrigger` is setup-level state (not reset between runs) — schedule tests disable first; Queueable callout coverage needs `Test.setMock(HttpCalloutMock…)` and the enqueue is guarded by `!Test.isRunningTest()`; a `fieldPermissions` entry for a **required** field fails deploy (so `Webhook_URL__c`/`Finding_Title__c` are intentionally absent from the perm set); `@AuraEnabled(cacheable=true)` reads re-fetched after a DML must NOT be cacheable (stale-data bug).
+
+---
+
+## 13. Setup & deploy runbook
+
+**One-time org setup (before demoing):**
+- Setup → **Deliverability** = "All email" (new DE defaults to System-only and silently drops Apex email).
+- Slack (optional): create the `SlackWebhook_Ext_Cred` External Credential (No Auth, principal `SlackWebhook`) + `Slack_Webhook` Named Credential (URL = full webhook, uncheck "Generate Authorization Header") → grant `SlackWebhook_Ext_Cred-SlackWebhook` in the permission set (note the **hyphen** format).
+- Build the Agentforce agent (see `DEMO.md` §C — confirmed working) or use the Flow fallback.
+
+**Deploy (the golden sequence — because an active scheduled job blocks redeploying its dependency chain):**
+```bash
+sf apex run --file scripts/disable-automation.apex --target-org healthdev      # 1. stop the job
+sf project deploy start --source-dir force-app --target-org healthdev --ignore-conflicts   # 2. deploy
+sf apex run test --test-level RunLocalTests --code-coverage --wait 10 --target-org healthdev  # 3. test
+sf apex run --file scripts/schedule-scan.apex --target-org healthdev            # 4. re-enable
+```
+LWC-only changes skip steps 1 & 4. Open the app: `sf org open --target-org healthdev --path lightning/app/Customer_Health`.
+
+**Fresh-org caveat:** a clean scratch-org/package deploy currently fails on the permission set's `externalCredentialPrincipalAccesses` (the Slack External Credential was created by hand in `healthdev`, not captured in source). `healthdev` deploys fine. Making the package cleanly installable is a known follow-up.
+
+---
+
+## 14. Demo run of show
+
+Full script + click-by-click in [`DEMO.md`](DEMO.md). The five beats:
+1. **My Org → Run Scan Now** → real score + findings, and it pushes to Slack + email for real.
+2. **Enable Automated Monitoring** → real `System.schedule`; prove it in Setup → Scheduled Jobs.
+3. **Agentforce** → "Run a health scan for RedAlert Corp" → the agent calls the Apex, returns real JSON, and now delivers too.
+4. **Approvals** → approve a Tier-2 finding → it moves to Recent Decisions with your name + timestamp.
+5. **Close** → the thesis: we didn't build a better dashboard; we built the thing that means you never needed one.
+> Keep **Setup → Scheduled Jobs** pre-opened; have the **Flow fallback / a pre-recorded agent trace** ready (Agentforce previews can be flaky).
+
+---
+
+## 15. Interviewer Q&A
+
+The full set is in [`DEMO.md`](DEMO.md#qa-youll-get). The ones most likely to come up:
+- **Why headless not a dashboard?** — attention is the scarce resource; a dashboard adds a thing to check, this removes the need.
+- **Does approving actually deactivate the user?** — No. It records the governed decision + audit trail; execution is the deliberate next layer, not faked against synthetic data.
+- **How does it scale to 50k?** — By not centralizing; N isolated per-org installs, each a single config-driven job in its own API budget.
+- **How do you measure success with no UI?** — outcome + adoption metrics (above), not screen engagement.
+- **Why no Approve/Reject in Slack?** — one-way webhook + a blind chat click has no evidence/audit; the message carries a CTA, the decision happens in the system of record.
+- **Same alert every day — fatigue?** — approvals dedupe today; digest state-diffing (alert on deltas) is the next build.
+- **Doesn't the agent need god-mode to remediate?** — least privilege + human-in-the-loop; the agent proposes, a human's context executes, every command audited.
+- **Is it scanning a real org?** — mechanics are all real; the scanned dataset is mock personas; live Tooling/Metadata API is the productionization step.
+
+---
+
+## 16. Glossary
+
+- **Apex** — Salesforce's server-side language.
+- **LWC** — Lightning Web Component (the UI framework).
+- **Custom Metadata Type (CMDT)** — deploy-time-ish config; editable in Setup, **readable** by Apex at runtime but **not writable** via DML.
+- **List / Hierarchy Custom Setting** — config that **is** runtime-writable via DML (used for the routing matrix and the overrides). Exempt from CRUD/FLS.
+- **Custom Object** — full record lifecycle + audit (used for approvals and channels).
+- **Scheduled Apex / CronTrigger** — the headless cadence engine.
+- **Queueable** — async Apex; used for callouts (Slack, webhooks) decoupled from the scan.
+- **Named Credential / External Credential** — the secure, Setup-managed way to hold a callout endpoint + secret.
+- **Remote Site Setting** — pre-authorizes a raw-URL callout domain.
+- **`@InvocableMethod`** — an Apex method callable by Flow **and** Agentforce.
+- **Agentforce / Einstein Trust Layer** — Salesforce's agent platform and its governance layer.
+- **Custom Notification** — the native in-app bell + mobile push channel.
+
+---
+
+## 17. Known limitations & follow-ups
+
+Deliberately **not** built (flagged as talking-track, too risky to bolt on pre-interview):
+1. **Real remediation execution** (Tier-2 approve → actual org mutation + rollback) — the honest boundary.
+2. **Notification state-diffing** (alert on new/changed/resolved, weekly full digest, snooze/accept-risk) — the biggest product follow-up.
+3. **Multi-admin recipients** — group/queue/on-call instead of a single user + one email.
+4. **Agent remediation privilege** — scoped permission set + per-action least privilege.
+5. **Portfolio (`healthAdmin`) polish** — still uses bespoke CSS + cosmetic-only channel toggles; My Org is the star.
+6. **CRUD/FLS enforcement** in `@AuraEnabled` controllers — prototype trade-off.
+7. **Clean fresh-org deploy** — capture the Slack Named/External Credential in source (see §13 caveat).
+8. **Live data source** — swap mock personas for Tooling/Metadata API queries.
