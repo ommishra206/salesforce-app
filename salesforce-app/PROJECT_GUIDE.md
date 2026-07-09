@@ -71,35 +71,64 @@ The console (`customerHealthConsole`) is a two-tab Lightning component, delibera
 
 ## 4. End-to-end architecture & data flow
 
+> This renders as a diagram on GitHub (and in the VS Code / any Mermaid-aware viewer). If you're reading raw text, the numbered walkthrough right below explains the same flow.
+
+```mermaid
+flowchart TB
+  subgraph TRIG["① Triggers — any of these starts a scan"]
+    SCHED["Scheduled Apex<br/>HealthScanSchedule<br/>(headless cadence)"]
+    AGENT["Agentforce Agent / Flow<br/>HealthScanAction @InvocableMethod"]
+    RUNNOW["'Run Scan Now'<br/>HealthMonitoringAdmin.scanMyOrg"]
+    PORT["Portfolio 'Push findings now'<br/>HealthAlertDispatcher.sendAlerts"]
+  end
+
+  subgraph CFG["② Config — admin-editable, read live at runtime"]
+    MDT[("Health_Monitor_Config__mdt<br/>Custom Metadata")]
+    RULES[("Health_Routing_Rule__c<br/>routing matrix")]
+    OVR[("Health_Overrides__c<br/>email / Slack URL")]
+  end
+
+  SCAN["③ HealthScanService.scan<br/>→ Report: score · grade · status · findings"]
+  APPR["HealthApprovalService.syncApprovals"]
+  APPQ[("Health_Approval__c<br/>Tier-2 queue + audit")]
+  DISP{"④ HealthAlertDispatcher.dispatchWithConfig<br/>gated by config toggles + routing matrix"}
+
+  subgraph CH["⑤ Delivery channels — push"]
+    NOTIF["Custom Notification<br/>bell + mobile"]
+    EMAIL["Email digest"]
+    SLACK["SlackNotifier<br/>Named Cred or override URL"]
+    WEBHOOK["GenericWebhookNotifier<br/>config Named Cred"]
+    OTHER["HealthChannelService.dispatchToAll<br/>→ CustomChannelNotifier<br/>each Health_Channel__c"]
+  end
+
+  CONSOLE[["⑥ Customer Health Console<br/>My Org — approve / act"]]
+
+  SCHED --> SCAN
+  AGENT --> SCAN
+  RUNNOW --> SCAN
+  PORT --> DISP
+  MDT -. reads .-> SCHED
+  SCAN --> APPR --> APPQ
+  SCAN --> DISP
+  MDT -. gates .-> DISP
+  RULES -. routes .-> DISP
+  OVR -. overrides .-> DISP
+  DISP --> NOTIF & EMAIL & SLACK & WEBHOOK & OTHER
+  EMAIL -. "deep-link CTA" .-> CONSOLE
+  SLACK -. "deep-link CTA" .-> CONSOLE
+  APPQ --> CONSOLE
+
+  classDef trig fill:#e8f0fe,stroke:#1a73e8,color:#0b3d91;
+  classDef store fill:#fff4e5,stroke:#e8a33d,color:#7a4b00;
+  classDef chan fill:#e6f4ea,stroke:#2e9e5b,color:#0d652d;
+  classDef disp fill:#fce8e6,stroke:#d64550,color:#7a1c1c;
+  class SCHED,AGENT,RUNNOW,PORT trig;
+  class MDT,RULES,OVR,APPQ store;
+  class NOTIF,EMAIL,SLACK,WEBHOOK,OTHER chan;
+  class DISP disp;
 ```
-                    ┌─────────────────────────────────────────────────┐
-   Cadence          │   Health_Monitor_Config__mdt  (Custom Metadata)  │  ← admin edits in Setup
-   (Scheduled Apex) │   monitoring on/off · cadence · channel toggles  │
-        │           │   alert email · mock profile · webhook cred      │
-        ▼           └─────────────────────────────────────────────────┘
- HealthScanSchedule ──reads config──┐
-        │                           ▼
-        │                    HealthScanService.scan(persona)
-        │                    → Report { score, grade, status, findings[] }
-        │                           │
-        │                           ├──► HealthApprovalService.syncApprovals()  → Health_Approval__c (Tier-2 queue)
-        │                           │
-        │                           ▼
-        │                    HealthAlertDispatcher.dispatchWithConfig(report, cfg)
-        │                           │  (gated by config toggles + the routing matrix)
-        │        ┌──────────────────┼───────────────────┬───────────────┬──────────────────┐
-        │        ▼                  ▼                    ▼               ▼                  ▼
-        │  Custom Notification    Email            SlackNotifier   GenericWebhook    HealthChannelService
-        │   (bell + mobile)   (digest + CTA)    (Named Cred OR    Notifier (config   .dispatchToAll()
-        │                                        override URL)     Named Cred)       → CustomChannelNotifier
-        │                                                                             (each Health_Channel__c)
-        │                            every message carries a deep-link CTA ──────────► /lightning/app/Customer_Health
-        │
-   Also invoked by:
-   • HealthScanAction  (@InvocableMethod)  ← Agentforce agent AND Flow  (scan + syncApprovals + dispatch)
-   • HealthMonitoringAdmin.scanMyOrg()     ← "Run Scan Now" button in My Org
-   • HealthAlertDispatcher.sendAlerts()    ← "Push findings now" in Portfolio
-```
+
+**Reading it:** ① any trigger starts a scan → ② config (Custom Metadata + routing matrix + overrides) is read live → ③ `HealthScanService` produces a scored Report → Tier-2 findings become `Health_Approval__c` records → ④ `HealthAlertDispatcher` fans out to ⑤ the channels, gated by the config toggles and the routing matrix → every Slack/email message carries a ⑥ deep-link CTA back into the console where a human approves/acts.
 
 **The keystone:** the scan is exposed as a single `@InvocableMethod` (`HealthScanAction`) called by the Agentforce agent, a Flow, the scheduled job, and the UI. The AI is the brain; the invocable is the hands; the AI layer is swappable, not load-bearing.
 
