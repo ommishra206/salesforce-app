@@ -272,6 +272,34 @@ Three ways a destination is wired, by design:
 - The `Health_Approval__c` records give decision throughput and time-to-decision for free.
 - **There's a live Metrics tab** (internal) in the console that visualizes all of this from real telemetry — so the "how do you measure success with no UI" answer isn't just a talking point, you can show it. It's framed as the vendor's internal instrumentation, never the customer admin's daily surface (the product stays headless for the admin).
 
+### Instrumentation & analytics (how the metrics are *really* produced)
+
+The Metrics tab is a **reference view** — it computes numbers on the fly for the demo. In production you don't read live; you **emit an event at each meaningful moment** and let an analytics pipeline aggregate. Every event below already has a natural hook in the existing Apex — this is wiring, not new architecture.
+
+**The event catalog** (topic → where it fires → key properties → metrics it powers):
+
+| Event | Fires at (existing hook) | Key properties | Powers |
+|---|---|---|---|
+| `scan.completed` | `HealthScanService.scan` / `HealthScanSchedule` | orgId, segment, score, grade, status, categoryScores, counts, trigger (scheduled/manual/agent) | score trend ↑, avg score, at-risk rate |
+| `finding.detected` / `.resolved` / `.recurred` | dispatcher diff vs. prior scan | orgId, category, severity, tier, findingKey, confidence, isNew | % criticals resolved in SLA, detection→resolution latency, repeat-finding rate |
+| `alert.dispatched` | `HealthAlertDispatcher.doDispatch` (per channel) | orgId, channel, findingCount, severityBreakdown, routedVsSuppressed | delivery volume, channel mix, noise ratio |
+| `alert.delivery_failed` | notifier catch / `SendEmailResult` | channel, error | delivery health |
+| `cta.clicked` | tracked deep-link redirect | orgId, channel, messageId | CTA click-through (engagement) |
+| `approval.created` | `HealthApprovalService.syncApprovals` | approvalId, orgId, category, severity, tier | Tier-2 volume |
+| `approval.decided` | `HealthApprovalService.decide` | approvalId, decision, decidedBy, latencyMs | **MTTA**, decision rate, approve:reject |
+| `remediation.executed` *(future)* | the remediation action | action, target, outcome, rollbackId | % auto-resolved, safety |
+| `automation.enabled` / `.disabled` | `HealthMonitoringAdmin` | orgId, cadence | automation-on rate (the trust signal) |
+| `channel.added` / `.removed` / `.tested` | `HealthChannelService` | type, testResult | channel adoption |
+| `config.changed` | Setup / override edits | field, old, new | config churn |
+| `package.installed` / `.upgraded` · `org.onboarded` | install / onboarding | orgId, version, segment/profile | activation, retention/expansion |
+
+**The pipeline (Salesforce-native — dogfood our own stack):**
+Apex publishes a `Health_Telemetry__e` **Platform Event** (or Change Data Capture on the objects) at each hook → streamed into **Data Cloud** (formerly CDP/Genie) for unification + retention → dashboards in **CRM Analytics** (the native in-Salesforce analytics — formerly *Tableau CRM* / *Einstein Analytics* / *Wave*) and **Tableau** (Salesforce-owned since 2019). Platform-level telemetry the product itself trades in — API-limit usage, Apex governor breaches — comes from **Salesforce Shield Event Monitoring**.
+
+**External / product-analytics option:** the exact same events POST to **Mixpanel / Amplitude / Segment** through the product's existing webhook + Named Credential channel (no new integration surface) — for teams standardized on those tools.
+
+*Interview line:* "I'd instrument it with Platform Events into Data Cloud and visualize in CRM Analytics and Tableau — dogfooding Salesforce's own analytics stack — with Mixpanel/Amplitude available via the same webhook path. The Metrics tab you're seeing is the reference shape of those dashboards."
+
 ---
 
 ## 11. What's real vs. productionization

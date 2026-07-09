@@ -117,6 +117,21 @@
                     Point-in-time today; the italicized items need persisted history or event capture — a clearly-scoped next step.
                 </p>
             </div>
+
+            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_shade slds-m-top_medium" role="status">
+                <div class="slds-media__figure">
+                    <lightning-icon icon-name="utility:insert_tag_field" size="x-small"></lightning-icon>
+                </div>
+                <div class="slds-media__body">
+                    <p class="slds-text-body_small slds-text-color_weak">
+                        <strong>Reference view.</strong> In production these aren't computed on the fly — each scan, alert, and
+                        decision emits a <strong>Platform Event</strong> into <strong>Data Cloud</strong>, visualized in
+                        <strong>CRM Analytics / Tableau</strong> (Salesforce's own analytics stack), or pushed to
+                        <strong>Mixpanel / Amplitude / Segment</strong> via the same webhook channel. See the instrumentation
+                        catalog in PROJECT_GUIDE.md.
+                    </p>
+                </div>
+            </div>
         </template>
     </div>
 </template>
