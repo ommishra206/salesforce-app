@@ -26,12 +26,13 @@ private class HealthMonitoringAdminTest {
         System.assertEquals('RedAlert', cfg.Mock_Profile__c);
     }
 
-    @IsTest static void scanMyOrgUsesConfiguredProfile() {
+    @IsTest static void scanMyOrgScansThisOrg() {
         Test.startTest();
         HealthMonitoringAdmin.ScanAndDispatchResult result = HealthMonitoringAdmin.scanMyOrg();
         Test.stopTest();
-        System.assertEquals('RedAlert', result.report.persona, 'Default_Config points at RedAlert');
-        System.assertEquals('F', result.report.grade);
+        System.assertEquals('MyOrg', result.report.persona, 'My Org runs a REAL scan of this org, not a mock persona');
+        System.assert(String.isNotBlank(result.report.orgName), 'reports the real org name');
+        System.assert(result.report.score >= 0 && result.report.score <= 100, 'real score in range');
         System.assertNotEquals(null, result.dispatch, 'manual scan must also dispatch, not just preview');
         System.assert(result.dispatch.emailSent, 'Default_Config has Email_Enabled__c = true');
     }

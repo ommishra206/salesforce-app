@@ -108,9 +108,15 @@ private class HealthApprovalServiceTest {
 
     @IsTest static void scanMyOrgPopulatesApprovals() {
         Test.startTest();
-        HealthMonitoringAdmin.scanMyOrg();
+        HealthMonitoringAdmin.ScanAndDispatchResult res = HealthMonitoringAdmin.scanMyOrg();
         Test.stopTest();
-        System.assert(!HealthApprovalService.getPendingApprovals().isEmpty(),
-            'manual Run Scan Now should surface tier-2 findings for Default_Config (RedAlert)');
+        // Real scan of this org — assert one pending approval per Tier-2 real finding
+        // (robust regardless of how healthy the org happens to be).
+        Integer tier2 = 0;
+        for (HealthScanService.Finding f : res.report.findings) {
+            if (f.tier == 2) tier2++;
+        }
+        System.assertEquals(tier2, HealthApprovalService.getPendingApprovals().size(),
+            'one pending approval per Tier-2 finding from the real org scan');
     }
 }

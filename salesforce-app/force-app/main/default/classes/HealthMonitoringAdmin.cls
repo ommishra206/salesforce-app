@@ -34,16 +34,16 @@ public with sharing class HealthMonitoringAdmin {
         return getConfig();
     }
 
-    /** Runs one scan using this org's configured (or demo mock) profile — the manual
-     *  trigger. Does everything the automated run does: syncs Tier-2 findings into
-     *  Pending Approvals AND pushes to every channel the admin has enabled. A manual
-     *  scan is "do it now" for the exact same headless pipeline, not a silent preview. */
+    /** Runs one REAL scan of THIS org (live SOQL + OrgLimits) — the manual trigger.
+     *  Does everything the automated run does: syncs Tier-2 findings into Pending
+     *  Approvals AND pushes to every enabled channel. A manual scan is "do it now" for
+     *  the exact same headless pipeline, not a silent preview. (The mock personas live
+     *  on the Portfolio tab and in the Agentforce action, not here.) */
     @AuraEnabled
     public static ScanAndDispatchResult scanMyOrg() {
         Health_Monitor_Config__mdt cfg = getConfig();
-        String profile = (cfg != null && String.isNotBlank(cfg.Mock_Profile__c)) ? cfg.Mock_Profile__c : 'RedAlert';
-        HealthScanService.Report rpt = HealthScanService.scan(profile);
-        HealthApprovalService.syncApprovals(rpt.findings, profile);
+        HealthScanService.Report rpt = HealthOrgScanService.scanThisOrg();
+        HealthApprovalService.syncApprovals(rpt.findings, rpt.persona);
 
         ScanAndDispatchResult out = new ScanAndDispatchResult();
         out.report = rpt;

@@ -2,7 +2,7 @@
 *The single source of truth for the native Salesforce prototype. Everything you need to understand, run, demo, and defend the project lives here. For the minute-by-minute demo script and speaker notes, see [`DEMO.md`](DEMO.md); for the component quick-reference, [`README.md`](README.md).*
 
 **Org:** `jobsforommishra.ad82e50a29c2@agentforce.com` · org id `00DgK00000SyJYm` · CLI alias `healthdev` · Agentforce Developer Edition
-**Status:** 48/48 Apex tests pass, 90% org-wide coverage. Everything below is deployed and verified live.
+**Status:** 49/49 Apex tests pass, 87% org-wide coverage. Everything below is deployed and verified live.
 
 ---
 
@@ -33,7 +33,7 @@ A **Headless Customer Health Agent**: an autonomous system that continuously mon
 
 It is built **entirely on native Salesforce primitives** — Apex, Lightning Web Components, Custom Metadata/Settings/Objects, Scheduled Apex, Named Credentials/Remote Site Settings, Custom Notifications, and an **Agentforce agent** — deployed as an AppExchange-style managed package that installs inside each customer's own org.
 
-**The one honest framing:** every *mechanism* is real (scoring, delivery, scheduling, the agent, the UI, approvals). The scanned *dataset* is deterministic mock "personas," and remediation actions are recorded but not executed — both are deliberate, clearly-scoped productionization steps, not hidden gaps.
+**The one honest framing:** every *mechanism* is real (scoring, delivery, scheduling, the agent, the UI, approvals). **My Org runs a real live scan of the installed org** (live SOQL + OrgLimits — real org name, real findings). The **Portfolio segments** (GreenField / RedAlert / BigCo) are deterministic mock personas — illustrative, internal-only. The clearly-scoped productionization steps: *deeper* detection (unused fields, orphaned flows, deprecated API versions via the Tooling/Metadata API) and *executing* the Tier-2 remediation — not hidden gaps.
 
 ---
 
@@ -142,7 +142,8 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 ### 5.1 Apex classes (`force-app/main/default/classes/`)
 
 **Engine & orchestration**
-- **`HealthScanService`** — the scoring engine. Ported from the original Python model. 4 weighted categories; deterministic personas; inner `Finding` (category, severity, title, description, suggestedAction, confidence, tier) and `Report` (orgName, score, grade, status, counts, findings, summary). Entry: `scan(persona)`, `scanAll()`.
+- **`HealthOrgScanService`** — the **real live scan of THIS org** (`scanThisOrg()`): live SOQL + OrgLimits (never-logged/dormant users, standalone Modify-All-Data permission sets, API + storage headroom) → real org name + real findings, scored by the same engine. Powers My Org + the scheduled job.
+- **`HealthScanService`** — the scoring engine. Ported from the original Python model. 4 weighted categories; the deterministic **Portfolio personas**; inner `Finding` (category, severity, title, description, suggestedAction, confidence, tier) and `Report` (orgName, score, grade, status, counts, findings, summary). Entry: `scan(persona)`, `scanAll()`.
 - **`HealthScanAction`** — the `@InvocableMethod` (`Run Customer Health Scan`) both Agentforce and Flow call. Scans, **creates Tier-2 approvals**, and **dispatches** to configured channels. Load-bearing `@InvocableVariable` descriptions (the planner reads them).
 - **`HealthScanSchedule`** — `Schedulable`. The real headless automation. Re-reads `Health_Monitor_Config__mdt` every run; scans, syncs approvals, dispatches. Skips if monitoring is disabled.
 - **`HealthMonitoringAdmin`** — the "My Org" backend. `getConfigForUI()`, `scanMyOrg()` (scan + sync + dispatch, returns `ScanAndDispatchResult`), `getAutomationStatus()`, `enableAutomatedMonitoring()` / `disableAutomatedMonitoring()` (real, idempotent `System.schedule`), `cronForCadence()`.
@@ -159,7 +160,7 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 - **`HealthApprovalService`** — the Tier-2 guardrail over `Health_Approval__c`. `syncApprovals()` (one approval per Tier-2 finding, deduped against **all** prior decisions so nothing re-nags), `getPendingApprovals()`, `decide(id, status)` (validated; records who + when), `getRecentDecisions()`.
 - **`HealthMetricsService`** — how you measure a headless product with no UI. `getMetrics()` computes outcome metrics (orgs monitored, avg score, orgs at risk, open criticals — from a live scan of all orgs) + adoption/trust metrics (approvals pending/approved/rejected, decision rate, MTTA from the approval audit trail, automation on/off, channels connected). All real telemetry; internal-only.
 
-**Tests** (`*Test.cls`): `HealthScanServiceTest`, `HealthMonitoringAdminTest`, `HealthRoutingServiceTest`, `HealthApprovalServiceTest`, `HealthChannelServiceTest`, `HealthMetricsServiceTest` — **48 tests, 90% coverage.**
+**Tests** (`*Test.cls`): `HealthScanServiceTest`, `HealthMonitoringAdminTest`, `HealthRoutingServiceTest`, `HealthApprovalServiceTest`, `HealthChannelServiceTest`, `HealthMetricsServiceTest`, `HealthOrgScanServiceTest` — **49 tests, 87% coverage.**
 
 ### 5.2 Lightning Web Components (`force-app/main/default/lwc/`)
 
@@ -215,8 +216,10 @@ Everything under `salesforce-app/` (SFDX project; `sourceApiVersion` 62.0, packa
 ### `Health_Overrides__c` (Hierarchy Custom Setting) — runtime-editable
 `Alert_Email__c`, `Slack_Webhook_URL__c`. When set, they win over the CMDT / Named Credential. Editable from the Connected Channels Edit modals.
 
-### Personas (deterministic mock; mirrors the Python engine)
-| Org | Score | Grade | Status | Findings |
+### My Org vs. Portfolio personas
+**My Org** runs a **real live scan** (`HealthOrgScanService`) of the installed org — real name, real findings, real score (e.g. the demo org: ~98/A, "6 active users never logged in"). The three below are the **Portfolio segments only** — deterministic mock personas (mirrors the Python engine), illustrative of different customer risk profiles:
+
+| Portfolio segment | Score | Grade | Status | Findings |
 |---|---|---|---|---|
 | GreenField Industries | 100.0 | A | HEALTHY | 0 |
 | RedAlert Corp | 12.5 | F | CRITICAL | 7 crit · 12 warn · 2 info |
@@ -325,19 +328,19 @@ The Metrics tab is the **vendor's** view (fleet health + adoption/retention). Th
 
 | Real & live in the org | The productionization path |
 |---|---|
-| Scoring engine (Apex) | Swap synthetic personas for live Tooling/Metadata API scans |
+| Scoring engine + **real live-org scan** for My Org (SOQL + OrgLimits) | *Deeper* detection (unused fields, orphaned flows, deprecated API versions) via the Tooling/Metadata API; swap the Portfolio mock personas for real customer scans |
 | Native push: bell, email, Slack, webhook, self-service channels | Wire Tier-2 "approve" to the real remediation mutation (+ rollback) |
 | Scheduled automation (`System.schedule`), config-driven | Per-segment weight profiles applied at onboarding |
 | Agentforce agent + Flow fallback | Recipient groups / on-call rotation instead of single user |
 | Tiered approvals with audit trail | Notification state-diffing (alert on deltas, not the same digest daily) |
 | Routing matrix (gates all 3 channels) · deep-link CTA | Package hardening + clean install/upgrade flow |
-| 48 tests / 90% coverage | — |
+| 49 tests / 87% coverage | — |
 
 ---
 
 ## 12. Testing
 
-- **48 tests, 90% org-wide coverage.** Run: `sf apex run test --test-level RunLocalTests --code-coverage --wait 10 --target-org healthdev`.
+- **49 tests, 87% org-wide coverage.** Run: `sf apex run test --test-level RunLocalTests --code-coverage --wait 10 --target-org healthdev`.
 - Notable coverage: the routing matrix gates **all** channels (a test enforces that `minimal` → email/bell skipped, Slack fires); the no-rules fallback; decided approvals don't re-nag; `decide()` rejects invalid status; Slack URL + email overrides round-trip; the built-in channel list reflects config.
 - **Gotchas baked into the tests:** `CronTrigger` is setup-level state (not reset between runs) — schedule tests disable first; Queueable callout coverage needs `Test.setMock(HttpCalloutMock…)` and the enqueue is guarded by `!Test.isRunningTest()`; a `fieldPermissions` entry for a **required** field fails deploy (so `Webhook_URL__c`/`Finding_Title__c` are intentionally absent from the perm set); `@AuraEnabled(cacheable=true)` reads re-fetched after a DML must NOT be cacheable (stale-data bug).
 

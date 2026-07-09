@@ -72,7 +72,13 @@ public with sharing class HealthScanService {
             persona = 'RedAlert';
         }
         List<Finding> findings = findingsFor(persona);
-        return score(persona, findings);
+        return score(persona, ORG_NAMES.get(persona), findings);
+    }
+
+    /** Score an externally-supplied finding set (e.g. a REAL live-org scan) under the
+     *  exact same model, but with a real org name instead of a mock persona. */
+    public static Report buildReport(String persona, String orgName, List<Finding> findings) {
+        return score(persona, orgName, findings);
     }
 
     /** LWC-callable wrapper (cacheable read). */
@@ -89,7 +95,7 @@ public with sharing class HealthScanService {
     }
 
     // ---- scoring (mirrors scoring.py) ----
-    static Report score(String persona, List<Finding> findings) {
+    static Report score(String persona, String orgName, List<Finding> findings) {
         Map<String, List<Finding>> byCat = new Map<String, List<Finding>>();
         for (String cat : CATEGORY_WEIGHTS.keySet()) { byCat.put(cat, new List<Finding>()); }
         for (Finding f : findings) {
@@ -125,7 +131,7 @@ public with sharing class HealthScanService {
 
         Report r = new Report();
         r.persona = persona;
-        r.orgName = ORG_NAMES.get(persona);
+        r.orgName = orgName;
         r.score = overall;
         r.grade = grade(overall);
         r.status = status(overall, critTotal);

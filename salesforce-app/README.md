@@ -27,7 +27,8 @@ sf org open --target-org healthdev --path lightning/app/Customer_Health
 
 ## Components (`force-app/main/default/`)
 - **classes/**
-  - `HealthScanService` — scoring engine, 3 deterministic personas
+  - `HealthOrgScanService` — the **real live scan of this org** (`scanThisOrg()`, SOQL + OrgLimits): real org name + real findings; powers My Org + the scheduled job
+  - `HealthScanService` — scoring engine + the 3 deterministic Portfolio personas
   - `HealthScanAction` — `@InvocableMethod` for Agentforce/Flow
   - `HealthMonitoringAdmin` — the "My Org" backend: read config, run a manual scan (dispatches to every enabled channel, same pipeline as the schedule — not a silent preview), turn automation on/off (`System.schedule`)
   - `HealthAlertDispatcher` — Custom Notification + Email + Slack + generic Webhook, config-gated per channel; email digest itemizes only findings the routing matrix routes there
@@ -38,7 +39,7 @@ sf org open --target-org healthdev --path lightning/app/Customer_Health
   - `GenericWebhookNotifier` — the org-wide "other apps" channel driven by config: identical shape to `SlackNotifier`, but the Named Credential name comes from `Webhook_Credential_Name__c` instead of being hardcoded
   - `HealthChannelService` + `CustomChannelNotifier` — **self-service** "Other Apps": `getChannels`/`saveChannel`/`deleteChannel`/`setEnabled`/`testChannel` (a synchronous callout for immediate pass/fail) over `Health_Channel__c`; `dispatchToAll()` fans a scan's JSON summary out to every enabled row's stored URL
   - `HealthMetricsService` — `getMetrics()` for the Metrics tab: outcome metrics (from a live scan of all orgs) + adoption/trust metrics (from the `Health_Approval__c` audit trail, config, and CronTrigger) — how you measure a headless product with no UI
-  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` + `HealthRoutingServiceTest` + `HealthApprovalServiceTest` + `HealthChannelServiceTest` + `HealthMetricsServiceTest` — 48 tests, 90% org-wide coverage
+  - `HealthScanServiceTest` + `HealthMonitoringAdminTest` + `HealthRoutingServiceTest` + `HealthApprovalServiceTest` + `HealthChannelServiceTest` + `HealthMetricsServiceTest` — 49 tests, 87% org-wide coverage
 - **objects/Health_Monitor_Config__mdt/** + **customMetadata/** — this org's own settings (monitoring on/off, cadence, channel toggles incl. the generic webhook, alert email), editable natively via Setup or displayed in My Org
 - **objects/Health_Routing_Rule__c/** — a **List Custom Setting** (not CMDT — it needs live click-to-save writes, which only a Custom Setting/Custom Object supports at runtime)
 - **objects/Health_Approval__c/** — a **Custom Object** (has a lifecycle + audit trail, unlike config) holding Tier-2 findings awaiting human approval

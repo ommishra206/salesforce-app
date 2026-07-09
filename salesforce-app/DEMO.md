@@ -20,7 +20,7 @@ Nothing here is a mockup — every item below is deployed and verified live agai
 8. **Generic webhook channel + full SLDS UX pass** — one config-driven `GenericWebhookNotifier` reaches any destination that takes a JSON POST (Teams, PagerDuty, ServiceNow, a SIEM) via a Named Credential; all three LWCs rebuilt with real SLDS/Lightning base components instead of ad-hoc CSS.
 9. **UX critique fixes + self-service "Other Apps"** — added a Recent Decisions history so Approve/Reject has a visible "what happens next"; redesigned the routing matrix into a real permissions grid; fixed a labeling collision that made a config-level switch look like the automation schedule state; and shipped a genuinely self-service "Other Apps" channel manager (`Health_Channel__c` + `HealthChannelService` + `healthChannels` LWC) — an admin adds any webhook URL from the UI, no Setup trip, no Apex, no deploy.
 
-Current state: **48/48 tests pass, 90% org-wide coverage**, all four consoles (My Org config, routing matrix, approvals, other apps) verified live in the org, not just in tests. The routing matrix gates **all three** channels (Slack, email, bell), not just email; with no rules seeded it falls back to sending everything, so a fresh install is never silently muted.
+Current state: **49/49 tests pass, 87% org-wide coverage**, all four consoles (My Org config, routing matrix, approvals, other apps) verified live in the org, not just in tests. The routing matrix gates **all three** channels (Slack, email, bell), not just email; with no rules seeded it falls back to sending everything, so a fresh install is never silently muted.
 
 ---
 
@@ -40,7 +40,8 @@ This package is built the way real Salesforce security/health vendors ship (AppO
 | **Customer Health** app + tab (`customerHealthConsole` LWC, two tabs) | **My Org** (`healthMyOrg`) — single-tenant, config + automation. **Portfolio** (`healthAdmin`, unchanged) — the vendor's internal cross-customer view. |
 | **Health_Monitor_Config\_\_mdt** (Custom Metadata Type) | This org's own settings: monitoring on/off, cadence, min severity, which channels fire, alert email. Editable natively via Setup, or read-only display in My Org. |
 | **HealthMonitoringAdmin** (Apex) | My Org's backend: read config, run a manual scan (which now dispatches to every enabled channel, not just previews), turn automation on/off (real `System.schedule`) |
-| **HealthScanService** (Apex) | Your Python scoring engine, ported. 4 weighted categories, deterministic personas |
+| **HealthOrgScanService** (Apex) | **The real live scan of THIS org** — `scanThisOrg()` runs live SOQL + OrgLimits (never-logged/dormant users, standalone Modify-All permission sets, API/storage headroom). Powers My Org + the scheduled job. This is why Run Scan Now shows your real org name + real findings. |
+| **HealthScanService** (Apex) | Your Python scoring engine, ported. 4 weighted categories + the deterministic **Portfolio** personas (RedAlert/BigCo/GreenField) |
 | **HealthScanAction** (`@InvocableMethod`) | The single action an **Agentforce agent** and a **Flow** both call |
 | **HealthAlertDispatcher** | Native delivery: Custom Notification + Email + Slack + **generic Webhook** — gated by config, only fires the channels the admin enabled |
 | **GenericWebhookNotifier** (Apex) | The org-wide "other apps" channel driven by config — points at whichever Named Credential `Webhook_Credential_Name__c` names. Same code path as Slack. |
@@ -52,15 +53,17 @@ This package is built the way real Salesforce security/health vendors ship (AppO
 | **HealthApprovalService** (Apex) | `syncApprovals()` (called by every scan, manual or scheduled — creates one approval per Tier-2 finding, deduped), `decide()` (Approve/Reject, records who and when), and `getRecentDecisions()` — the "what happened next" half of the journey: the last 10 decided approvals (who, what, when), shown right below Pending Approvals in the same component. |
 | **Customer_Health_Alert** Custom Notification Type | The in-app/mobile bell channel |
 
-**Your org's real numbers (verified live):**
+**My Org — a REAL live scan of this org (verified live):** `HealthOrgScanService.scanThisOrg()` runs live SOQL + OrgLimits against **Customer Health Platform ORG (00DgK00000SyJYm)** → **98/A · HEALTHY**, one real finding: *"6 active users have never logged in."* This is the actual org, not a mock — the proof the scan really ran here. (A healthy org scores high; the dramatic story lives in the Portfolio segments below.)
 
-| Org | Score | Grade | Status | Findings |
+**Portfolio segments (illustrative mock personas — Portfolio tab + the Agentforce agent):**
+
+| Segment | Score | Grade | Status | Findings |
 |---|---|---|---|---|
 | GreenField Industries | **100.0** | A | HEALTHY | 0 |
 | **RedAlert Corp** | **12.5** | **F** | **CRITICAL** | 7 crit · 12 warn · 2 info |
 | BigCo Enterprises | **47.9** | D | CRITICAL | 3 crit · 6 warn · 2 info |
 
-Tests: **48/48 pass, 90% org-wide coverage.**
+Tests: **49/49 pass, 87% org-wide coverage.**
 
 ---
 
@@ -117,8 +120,8 @@ This exact flow was walked end-to-end in the target org and verified live. Follo
 ### Beat 1 · My Org — *App Launcher → Customer Health → "My Org" tab* — the automation answer
 *[Open App Launcher → "Customer Health". Land on the "My Org" tab — no dropdown, deliberately.]*
 > "This is what ships when a customer installs this package in their own org. No dropdown, no other customer visible — just this org. Settings are configured once, natively — Setup, Custom Metadata Types, Health Monitor Config — cadence, minimum severity, which channels fire, the alert address. I'm not reinventing Salesforce's own settings UI."
-*[Click "Run Scan Now" — shows RedAlert's score: 12.5 / F / CRITICAL, 7 findings, live from Apex.]*
-> "'Manual' doesn't mean 'preview only' — it runs the exact same pipeline the automation does. Check your Slack, your inbox —"
+*[Click "Run Scan Now" — a REAL live scan of THIS org. Header shows "Customer Health Platform ORG", ~98/A/HEALTHY, and the real finding "6 active users have never logged in."]*
+> "And to be clear — this isn't a canned demo number. Run Scan Now just ran live SOQL against *this* org: it's the real org name, the real Org ID, and a real finding — six active users who've never logged in, holding licenses. My org's healthy, so it scores an A; the dramatic at-risk examples are the Portfolio segments I'll show next. 'Manual' also doesn't mean 'preview only' — it runs the exact same pipeline the automation does. Check your Slack, your inbox —"
 *[Switch to the Slack tab / Gmail — a fresh message just landed.]*
 > "— that just fired for real, because I clicked a button. The whole point of headless is I shouldn't *need* to click it."
 *[Point at the two status badges: "Config: Monitoring Allowed/Blocked" and the automation badge below it.]*
