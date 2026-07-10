@@ -1,0 +1,3 @@
+/* Real SLDS classes (slds-table, slds-scrollable_x, slds-box) handle layout now.
+   lightning-button-icon-stateful handles the toggle look/feel natively — no
+   hand-rolled toggle-button CSS needed anymore. */

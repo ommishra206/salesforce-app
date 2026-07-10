@@ -1,0 +1,8 @@
+/* Mostly real SLDS utility classes now (slds-badge, slds-theme_*, slds-box, slds-media,
+   slds-scoped-notification) rather than bespoke CSS — this is what actually keeps the
+   component visually consistent with the rest of Salesforce, including dark mode. */
+
+.slds-badge {
+    display: inline-flex;
+    align-items: center;
+}

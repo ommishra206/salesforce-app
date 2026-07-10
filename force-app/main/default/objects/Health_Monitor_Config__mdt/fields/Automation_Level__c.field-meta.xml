@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Automation_Level__c</fullName>
+    <label>Automation Level</label>
+    <type>Text</type>
+    <length>40</length>
+    <description>Guardrail policy for how much autonomy the agent has: Tier1Only (auto-remediate low-risk only), Tier1And2 (auto + human-approved), or RecommendOnly (never acts, only advises).</description>
+</CustomField>

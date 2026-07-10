@@ -1,0 +1,23 @@
+<template>
+    <div class="slds-box slds-box_x-small">
+        <div class="slds-media slds-media_center">
+            <div class="slds-media__figure">
+                <lightning-icon icon-name="utility:clock" size="small"></lightning-icon>
+            </div>
+            <div class="slds-media__body">
+                <h3 class="slds-text-heading_small">Automated monitoring</h3>
+                <p class="slds-text-body_small slds-text-color_weak">{statusText}</p>
+                <p class="slds-text-body_small slds-text-color_weak slds-m-top_xxx-small">
+                    Scan mode and frequency are configured on the <strong>Customer Health Setup</strong> page.
+                </p>
+            </div>
+            <div class="slds-media__figure slds-media__figure_reverse">
+                <span class={badgeClass}>{badgeLabel}</span>
+            </div>
+        </div>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Loading status" size="small"></lightning-spinner>
+        </template>
+    </div>
+</template>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Mock_Profile__c</fullName>
+    <label>Mock Profile</label>
+    <type>Text</type>
+    <length>20</length>
+    <description>DEMO ONLY. Stands in for "which real org this is" until this is wired to a live Tooling API scan. Values: GreenField, RedAlert, BigCo. A real install has no equivalent field — it always scans its own org.</description>
+</CustomField>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Minimum_Severity__c</fullName>
+    <label>Minimum Severity</label>
+    <type>Text</type>
+    <length>20</length>
+    <description>Superseded by the Health_Routing_Rule__c routing matrix (category x severity -> channel), which now decides what each channel's digest itemizes. Left in place for backward compatibility; no Apex reads it anymore.</description>
+</CustomField>

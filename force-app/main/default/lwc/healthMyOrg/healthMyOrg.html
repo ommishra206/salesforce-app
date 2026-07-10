@@ -1,0 +1,107 @@
+<template>
+    <div class="slds-p-around_small">
+
+        <!-- Scope banner — real SLDS scoped notification, not custom CSS -->
+        <div class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-bottom_medium" role="status">
+            <div class="slds-media__figure">
+                <lightning-icon icon-name="utility:info" size="x-small" variant="inverse"></lightning-icon>
+            </div>
+            <div class="slds-media__body">
+                <p class="slds-text-body_small">
+                    Single-tenant view — what this customer's own admin sees once this package is installed in
+                    <strong>their</strong> org. No other customer's data is visible here.
+                </p>
+            </div>
+        </div>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Working" size="small"></lightning-spinner>
+        </template>
+
+        <!-- Operational status — a read-only reflection of the policy configured in Customer Health Setup -->
+        <div class="slds-box slds-box_x-small slds-m-bottom_medium">
+            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap slds-m-bottom_small">
+                <div class="slds-p-vertical_xx-small">
+                    <span class={monitoringBadgeClass} title="Config-level kill switch, set on the Customer Health Setup page. If blocked, even a scheduled run does nothing.">
+                        {monitoringLabel}
+                    </span>
+                </div>
+                <lightning-button
+                    label="Run Scan Now"
+                    icon-name="utility:refresh"
+                    onclick={handleScanNow}
+                    disabled={loading}>
+                </lightning-button>
+            </div>
+
+            <!-- Read-only automation status; scan mode & frequency are configured in Setup -->
+            <c-health-scheduler></c-health-scheduler>
+
+            <p class="slds-text-body_small slds-text-color_weak slds-m-top_small">
+                Monitoring, scan mode &amp; frequency, detection categories, channel on/off, the severity floor,
+                and guardrails are all configured on the <strong>Customer Health Setup</strong> page. This tab is
+                the operational cockpit — run a scan, review findings, and act on the approvals below.
+            </p>
+        </div>
+
+        <!-- Latest scan -->
+        <template if:true={report}>
+            <div class="slds-box slds-box_x-small slds-m-bottom_medium">
+                <div class="slds-media slds-media_center slds-m-bottom_small">
+                    <div class="slds-media__figure">
+                        <span class="slds-text-heading_large">{report.score}</span>
+                        <span class="slds-text-body_small slds-text-color_weak">/100</span>
+                    </div>
+                    <div class="slds-media__body">
+                        <span class={gradeBadgeClass}>{report.grade}</span>
+                        <p class="slds-text-heading_small slds-m-top_xx-small">{report.orgName}</p>
+                    </div>
+                </div>
+
+                <template if:true={hasFindings}>
+                    <table class="slds-table slds-table_bordered slds-table_cell-buffer" aria-label="Findings from the latest scan">
+                        <thead>
+                            <tr class="slds-line-height_reset">
+                                <th scope="col"><div class="slds-truncate">Finding</div></th>
+                                <th scope="col"><div class="slds-truncate">Severity</div></th>
+                                <th scope="col"><div class="slds-truncate">Category</div></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={decoratedFindings} for:item="f">
+                                <tr key={f.key}>
+                                    <td>
+                                        <div class="slds-truncate slds-text-title_bold" title={f.title}>{f.title}</div>
+                                        <div class="slds-truncate slds-text-body_small slds-text-color_weak" title={f.description}>{f.description}</div>
+                                    </td>
+                                    <td><span class={f.sevBadgeClass}>{f.severity}</span></td>
+                                    <td><div class="slds-truncate">{f.category}</div></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </template>
+                <template if:false={hasFindings}>
+                    <div class="slds-text-align_center slds-p-vertical_medium slds-text-color_success">
+                        <lightning-icon icon-name="utility:success" size="small" variant="success"></lightning-icon>
+                        <p class="slds-m-top_x-small">No findings — this org is within policy.</p>
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        <c-health-approvals lwc:ref="approvalsCmp"></c-health-approvals>
+
+        <p class="slds-text-body_small slds-text-color_weak slds-m-top_small slds-m-bottom_xx-small">
+            <lightning-icon icon-name="utility:info_alt" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+            Advanced routing — refines the severity floor set in Setup with per-category, per-channel rules.
+        </p>
+        <c-health-routing-matrix></c-health-routing-matrix>
+
+        <p class="slds-text-body_small slds-text-color_weak slds-m-top_small slds-m-bottom_xx-small">
+            <lightning-icon icon-name="utility:info_alt" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+            Turn channels on/off in Setup; enter credentials and test connectivity here.
+        </p>
+        <c-health-channels></c-health-channels>
+    </div>
+</template>

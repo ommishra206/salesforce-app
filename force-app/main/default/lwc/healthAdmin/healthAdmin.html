@@ -1,0 +1,117 @@
+<template>
+    <div class="slds-p-around_small">
+
+        <!-- Scope banner -->
+        <div class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-bottom_medium" role="status">
+            <div class="slds-media__figure">
+                <lightning-icon icon-name="utility:people" size="x-small" variant="inverse"></lightning-icon>
+            </div>
+            <div class="slds-media__body">
+                <p class="slds-text-body_small">
+                    Internal Customer Success view — cross-customer triage, worst-first. This tab is <strong>not</strong> something a
+                    customer ever sees; each customer's own admin sees only their org, on the My Org tab.
+                </p>
+            </div>
+        </div>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Working" size="small"></lightning-spinner>
+        </template>
+
+        <!-- Read-only status of the one org-level scheduled job (configured in Customer Health Setup) -->
+        <div class="slds-m-bottom_medium">
+            <c-health-scheduler></c-health-scheduler>
+        </div>
+
+        <!-- Portfolio triage table -->
+        <div class="slds-box slds-box_x-small slds-m-bottom_medium">
+            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_x-small">
+                <h3 class="slds-text-heading_small">Monitored customers</h3>
+                <lightning-button label="Re-run all scans" icon-name="utility:refresh" onclick={handleRescan} disabled={loading}></lightning-button>
+            </div>
+            <table class="slds-table slds-table_bordered slds-table_cell-buffer" aria-label="Monitored customers, worst-first">
+                <thead>
+                    <tr class="slds-line-height_reset">
+                        <th scope="col"><div class="slds-truncate">Customer</div></th>
+                        <th scope="col"><div class="slds-truncate">Score</div></th>
+                        <th scope="col"><div class="slds-truncate">Grade</div></th>
+                        <th scope="col"><div class="slds-truncate">Status</div></th>
+                        <th scope="col"><div class="slds-truncate slds-text-align_center">Critical</div></th>
+                        <th scope="col"><div class="slds-truncate slds-text-align_center">Warning</div></th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template for:each={rows} for:item="r">
+                        <tr key={r.persona} class={r.rowClass}>
+                            <th scope="row"><div class="slds-truncate slds-text-title_bold" title={r.orgName}>{r.orgName}</div></th>
+                            <td>{r.score}</td>
+                            <td><span class={r.gradeBadgeClass}>{r.grade}</span></td>
+                            <td><span class={r.statusBadgeClass}>{r.status}</span></td>
+                            <td class="slds-text-align_center">{r.criticalCount}</td>
+                            <td class="slds-text-align_center">{r.warningCount}</td>
+                            <td>
+                                <lightning-button label="View" data-persona={r.persona} onclick={handleSelect}></lightning-button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Selected customer detail -->
+        <template if:true={selected}>
+            <div class="slds-box slds-box_x-small">
+                <div class="slds-media slds-media_center slds-m-bottom_small">
+                    <div class="slds-media__figure">
+                        <span class="slds-text-heading_large">{selected.score}</span>
+                        <span class="slds-text-body_small slds-text-color_weak">/100</span>
+                    </div>
+                    <div class="slds-media__body">
+                        <p class="slds-text-heading_small">{selected.orgName}</p>
+                        <span class={selected.gradeBadgeClass}>{selected.grade}</span>
+                        <span class={selected.statusBadgeClass}>{selected.status}</span>
+                    </div>
+                    <div class="slds-media__figure slds-media__figure_reverse">
+                        <lightning-button variant="brand" label="Push findings now" icon-name="utility:share" onclick={handlePush} disabled={loading}></lightning-button>
+                    </div>
+                </div>
+
+                <template if:true={hasSelectedFindings}>
+                    <table class="slds-table slds-table_bordered slds-table_cell-buffer" aria-label="Findings for the selected customer">
+                        <thead>
+                            <tr class="slds-line-height_reset">
+                                <th scope="col"><div class="slds-truncate">Finding</div></th>
+                                <th scope="col"><div class="slds-truncate">Severity</div></th>
+                                <th scope="col"><div class="slds-truncate">Category</div></th>
+                                <th scope="col"><div class="slds-truncate">Confidence</div></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={selected.findings} for:item="f">
+                                <tr key={f.key}>
+                                    <td>
+                                        <div class="slds-truncate slds-text-title_bold" title={f.title}>{f.title}</div>
+                                        <div class="slds-truncate slds-text-body_small slds-text-color_weak" title={f.description}>{f.description}</div>
+                                        <div class="slds-text-body_small">
+                                            <lightning-icon icon-name="utility:forward" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>{f.suggestedAction}
+                                        </div>
+                                    </td>
+                                    <td><span class={f.sevBadgeClass}>{f.severity}</span></td>
+                                    <td><div class="slds-truncate">{f.category}</div></td>
+                                    <td>{f.confPct}</td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </template>
+                <template if:false={hasSelectedFindings}>
+                    <div class="slds-text-align_center slds-p-vertical_medium slds-text-color_success">
+                        <lightning-icon icon-name="utility:success" size="small" variant="success"></lightning-icon>
+                        <p class="slds-m-top_x-small">No findings — this customer is within policy.</p>
+                    </div>
+                </template>
+            </div>
+        </template>
+    </div>
+</template>

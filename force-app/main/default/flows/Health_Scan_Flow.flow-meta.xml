@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <actionCalls>
+        <name>Run_Health_Scan</name>
+        <label>Run Health Scan</label>
+        <locationX>176</locationX>
+        <locationY>287</locationY>
+        <actionName>HealthScanAction</actionName>
+        <actionType>apex</actionType>
+        <connector>
+            <targetReference>Show_Result</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Show_Error</targetReference>
+        </faultConnector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>orgPersona</name>
+            <value>
+                <elementReference>Org_To_Scan</elementReference>
+            </value>
+        </inputParameters>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </actionCalls>
+    <description>Runs the same Customer Health scan Agentforce and the scheduled job use, via the HealthScanAction @InvocableMethod. A native Flow fallback so the scan is runnable with zero AI dependency and zero anonymous Apex.</description>
+    <interviewLabel>Health Scan (Flow) {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Health Scan (Flow)</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>CanvasMode</name>
+        <value>
+            <stringValue>FREE_FORM_CANVAS</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>OriginBuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>Flow</processType>
+    <screens>
+        <name>Get_Org_To_Scan</name>
+        <label>Which org to scan?</label>
+        <locationX>176</locationX>
+        <locationY>167</locationY>
+        <allowBack>true</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>true</allowPause>
+        <connector>
+            <targetReference>Run_Health_Scan</targetReference>
+        </connector>
+        <fields>
+            <name>Org_To_Scan</name>
+            <dataType>String</dataType>
+            <fieldText>Org to scan</fieldText>
+            <fieldType>InputField</fieldType>
+            <helpText>&lt;p&gt;Leave blank to run a REAL live scan of THIS org. Or enter a Portfolio sample segment: GreenField, RedAlert, or BigCo.&lt;/p&gt;</helpText>
+            <isRequired>false</isRequired>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>Show_Result</name>
+        <label>Scan result</label>
+        <locationX>176</locationX>
+        <locationY>407</locationY>
+        <allowBack>true</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>true</allowPause>
+        <fields>
+            <name>Result_Display</name>
+            <fieldText>&lt;p&gt;&lt;strong&gt;Score:&lt;/strong&gt; {!Run_Health_Scan.score}/100 (Grade {!Run_Health_Scan.grade}) — {!Run_Health_Scan.status}&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Critical findings:&lt;/strong&gt; {!Run_Health_Scan.criticalCount}&lt;/p&gt;&lt;p&gt;{!Run_Health_Scan.summary}&lt;/p&gt;&lt;p&gt;The scan was dispatched to every enabled channel, same as a manual or scheduled run.&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>Show_Error</name>
+        <label>Scan failed</label>
+        <locationX>440</locationX>
+        <locationY>407</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Error_Display</name>
+            <fieldText>&lt;p&gt;The health scan action didn't complete. Check Setup &gt; Apex Jobs / Debug Logs, or try &quot;Run Scan Now&quot; from the Customer Health console instead.&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <start>
+        <locationX>50</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Get_Org_To_Scan</targetReference>
+        </connector>
+    </start>
+    <status>Active</status>
+</Flow>

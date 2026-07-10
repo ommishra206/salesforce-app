@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Webhook_URL__c</fullName>
+    <label>Webhook URL</label>
+    <type>Text</type>
+    <length>255</length>
+    <required>true</required>
+    <description>Must point at a domain already authorized via a Remote Site Setting or Named Credential (webhook.site, PagerDuty, and Slack are pre-authorized by this package; a Teams/ServiceNow/SIEM host needs a one-time Remote Site Setting) — Salesforce blocks callouts to unauthorized domains regardless of what's stored here.</description>
+</CustomField>

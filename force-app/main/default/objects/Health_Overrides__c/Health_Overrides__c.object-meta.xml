@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customSettingsType>Hierarchy</customSettingsType>
+    <enableFeeds>false</enableFeeds>
+    <label>Health Overrides</label>
+    <visibility>Public</visibility>
+    <description>Runtime-writable overrides for settings whose canonical home is Custom Metadata (which Apex can't write at runtime). Currently just the alert email, so an admin can change the recipient live from the console instead of editing Custom Metadata in Setup. A Hierarchy Custom Setting (org-default) — exempt from CRUD/FLS, so no permission-set entry needed.</description>
+</CustomObject>

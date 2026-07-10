@@ -1,0 +1,14 @@
+# Secrets — never commit real credentials
+.env
+
+# macOS / local editor state
+.DS_Store
+
+# Salesforce CLI local state
+.sf/
+.sfdx/
+**/.sf/
+**/.sfdx/
+
+# Build artifacts / debris
+*.zip

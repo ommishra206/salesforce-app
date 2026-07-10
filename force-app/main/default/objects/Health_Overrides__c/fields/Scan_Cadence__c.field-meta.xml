@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Scan_Cadence__c</fullName>
+    <label>Scan Cadence</label>
+    <type>Text</type>
+    <length>40</length>
+    <description>Runtime-editable scan frequency chosen from the console (Hourly / Every6Hours / Every12Hours / Daily / Weekly). Overrides Health_Monitor_Config__mdt.Scan_Cadence__c; drives the cron when automation is (re)enabled.</description>
+</CustomField>

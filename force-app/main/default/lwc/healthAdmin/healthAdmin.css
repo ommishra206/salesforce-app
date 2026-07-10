@@ -1,0 +1,5 @@
+/* Portfolio view now uses SLDS utility classes throughout — no bespoke colors,
+   so it stays consistent with My Org and inherits dark-mode support. */
+.slds-media__figure_reverse {
+    margin-left: auto;
+}

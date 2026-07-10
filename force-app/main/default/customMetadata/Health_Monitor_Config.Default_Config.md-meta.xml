@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Default Config</label>
+    <protected>false</protected>
+    <values>
+        <field>Monitoring_Enabled__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Scan_Cadence__c</field>
+        <value xsi:type="xsd:string">Daily</value>
+    </values>
+    <values>
+        <field>Minimum_Severity__c</field>
+        <value xsi:type="xsd:string">warning</value>
+    </values>
+    <values>
+        <field>Slack_Enabled__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Email_Enabled__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Notification_Enabled__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Alert_Email__c</field>
+        <value xsi:type="xsd:string">admin@example.com</value>
+    </values>
+    <values>
+        <field>Mock_Profile__c</field>
+        <value xsi:type="xsd:string">RedAlert</value>
+    </values>
+    <values>
+        <field>Scan_Mode__c</field>
+        <value xsi:type="xsd:string">Both</value>
+    </values>
+    <values>
+        <field>Health_Profile__c</field>
+        <value xsi:type="xsd:string">Standard</value>
+    </values>
+    <values>
+        <field>Automation_Level__c</field>
+        <value xsi:type="xsd:string">Tier1And2</value>
+    </values>
+    <values>
+        <field>Detect_Security__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Detect_Performance__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Detect_Technical_Debt__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Detect_Unused_Resources__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Teams_Enabled__c</field>
+        <value xsi:type="xsd:boolean">false</value>
+    </values>
+</CustomMetadata>

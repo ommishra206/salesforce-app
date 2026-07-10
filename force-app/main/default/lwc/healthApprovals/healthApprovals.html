@@ -1,0 +1,103 @@
+<template>
+    <div class="slds-box slds-box_x-small slds-m-bottom_medium">
+        <div class="slds-media slds-media_center slds-m-bottom_x-small">
+            <div class="slds-media__figure">
+                <lightning-icon icon-name="utility:approval" size="small" variant="warning"></lightning-icon>
+            </div>
+            <div class="slds-media__body">
+                <h3 class="slds-text-heading_small">
+                    Pending Approvals
+                    <template if:true={hasApprovals}>
+                        <span class="slds-badge slds-theme_error slds-m-left_x-small">{count}</span>
+                    </template>
+                </h3>
+                <p class="slds-text-body_small slds-text-color_weak">
+                    Tier 2 — reversible, but needs a human. Nothing here executes on its own; approving or
+                    rejecting is recorded with your name and the time.
+                </p>
+            </div>
+        </div>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+        </template>
+
+        <template if:false={hasApprovals}>
+            <div class="slds-text-align_center slds-p-vertical_medium slds-text-color_weak">
+                <lightning-icon icon-name="utility:success" size="small" variant="success"></lightning-icon>
+                <p class="slds-m-top_x-small">No findings currently need approval.</p>
+            </div>
+        </template>
+
+        <template for:each={approvals} for:item="a">
+            <article key={a.Id} class="slds-box slds-box_x-small slds-theme_shade slds-m-bottom_x-small slds-border_left">
+                <div class="slds-grid slds-grid_vertical-align-start slds-wrap slds-gutters_x-small">
+                    <div class="slds-col slds-no-flex">
+                        <span class={a.sevBadgeClass}>{a.Severity__c}</span>
+                    </div>
+                    <div class="slds-col">
+                        <p class="slds-text-title_bold">{a.Finding_Title__c}</p>
+                        <p class="slds-text-body_small slds-text-color_weak">{a.Finding_Description__c}</p>
+                        <p class="slds-text-body_small slds-m-top_xx-small">
+                            <lightning-icon icon-name="utility:forward" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>{a.Suggested_Action__c}
+                        </p>
+                    </div>
+                    <div class="slds-col slds-no-flex slds-text-align_right">
+                        <span class="slds-badge slds-badge_lightest">{a.Category__c}</span>
+                    </div>
+                </div>
+                <div class="slds-grid slds-gutters_x-small slds-m-top_small">
+                    <div class="slds-col slds-no-flex">
+                        <lightning-button
+                            variant="brand"
+                            label="Approve"
+                            icon-name="utility:check"
+                            data-id={a.Id}
+                            data-status="Approved"
+                            onclick={handleDecide}
+                            disabled={loading}>
+                        </lightning-button>
+                    </div>
+                    <div class="slds-col slds-no-flex">
+                        <lightning-button
+                            variant="destructive-text"
+                            label="Reject"
+                            icon-name="utility:close"
+                            data-id={a.Id}
+                            data-status="Rejected"
+                            onclick={handleDecide}
+                            disabled={loading}>
+                        </lightning-button>
+                    </div>
+                </div>
+            </article>
+        </template>
+
+        <!-- The other half of the journey: what happened after you clicked -->
+        <template if:true={hasDecisions}>
+            <div class="slds-m-top_medium slds-p-top_small" style="border-top: 1px solid #dddbda">
+                <h4 class="slds-text-heading_x-small slds-text-color_weak slds-m-bottom_x-small">Recent Decisions</h4>
+                <table class="slds-table slds-table_bordered slds-table_cell-buffer" aria-label="Recently decided approvals">
+                    <thead>
+                        <tr class="slds-line-height_reset">
+                            <th scope="col"><div class="slds-truncate">Finding</div></th>
+                            <th scope="col"><div class="slds-truncate">Decision</div></th>
+                            <th scope="col"><div class="slds-truncate">By</div></th>
+                            <th scope="col"><div class="slds-truncate">When</div></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template for:each={decisions} for:item="d">
+                            <tr key={d.Id}>
+                                <td><div class="slds-truncate" title={d.Finding_Title__c}>{d.Finding_Title__c}</div></td>
+                                <td><span class={d.statusBadgeClass}>{d.Status__c}</span></td>
+                                <td><div class="slds-truncate">{d.Decided_By__c}</div></td>
+                                <td><div class="slds-truncate slds-text-body_small slds-text-color_weak">{d.decidedWhen}</div></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </template>
+    </div>
+</template>

@@ -1,0 +1,6 @@
+/* SLDS utility classes (slds-badge, slds-theme_*, slds-box, slds-media) do the
+   heavy lifting in the template. The one thing SLDS doesn't have a utility for is
+   a colored accent border on a card, so that's the only custom rule here. */
+.slds-border_left {
+    border-left: 4px solid #ea001e;
+}

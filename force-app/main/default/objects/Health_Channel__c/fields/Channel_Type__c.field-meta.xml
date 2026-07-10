@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Channel_Type__c</fullName>
+    <label>Channel Type</label>
+    <type>Text</type>
+    <length>40</length>
+    <description>Microsoft Teams, PagerDuty, ServiceNow, SIEM, or Custom — display only, doesn't change dispatch behavior.</description>
+</CustomField>
